@@ -16,7 +16,7 @@ page it showed last.
 | **Mods** · Bigger earnings | Bigger truck job pay and XP (x1 to x50) | Generated mod `ets2u_economy_<tag>.scs` |
 | **Mods** · Coach passengers | How much g-force passengers take (a normal and a harsh limit for each of cornering, bumps, and accelerating and braking, and the job-failure limit, with presets); choose what lowers satisfaction; board at 100% | Generated mod `ets2u_coach_<tag>.scs` |
 | **Mods** · HUD | Route advisor map position (trucks and coaches) | Generated mod `ets2u_ui_<tag>.scs` ("ETS2 Utilities: HUD") |
-| **Mods** · Destination display | Your own text (and route number, colour, size) on the coaches' front destination display, job or no job; a searchable list of saved texts of any size | Generated mod `ets2u_busdisplay_<tag>.scs` |
+| **Mods** · Destination display | Your own text or pictures on the coaches' front destination display: a static display, a display during trips (your text with route numbers, in the game's font or as LEDs) and override pictures, with a local API | Generated folder mod `ets2u_busdisplay_<tag>` |
 | **Mods** · Livery pack | Packs many livery mods (local files or folders, and Steam Workshop items, added by link without subscribing) into one optional mod; rebuilt on start when a source mod changes | Generated mod `ets2u_liveries_<tag>.scs` |
 | **Mods** · Make optional | An optional copy of any mod that isn't optional for Convoy (e.g. an engine or tire mod from the Workshop): its files as they are, with `mp_mod_optional: true` added to the manifest; rebuilt on start when the original changes | Copy `ets2u_opt_<id>_<tag>.scs` |
 | **With the plugin** · Driving view | A page to leave open on another screen while you drive, in big figures: the traffic light and its points, speed and limit, the job (route, stop n of m, and its schedule on the game's clock: start, next stop and when it's due there, end, and the ETA when the next stop is the last one), a table of the job's or trip's events (a column per kind, a row each for yellow and red), and a table of its safety score, driving time, distance, top speed and latest event; **F5** clears the view's counts and the traffic light without touching the job's own summary; it scales with the window | Telemetry plugin |
@@ -170,14 +170,30 @@ mod no longer ships those files, and the app says so once when it rebuilds the m
 The coaches' front display ("standard destination display" upgrade) is a small UI window
 (`ui/dashboard/bus_panel_generic.sii` in `dlc_bus.scs`) whose one text element the game fills with the
 job's destination, through the template `txt.dlc_bus.bus_panel` in `ui/template/dashboard_text.dlc_bus.sii`:
-font, size, colour, and `%0` for the game's text. The mod ships that template with your text instead of
-(or around, with `{destination}`) the `%0`, so it shows without a job too, whenever the ignition is on.
+font, size, colour, and `%0` for the game's text.
 
-Limits: one line of up to 60 characters, in the game's own font (Latin script; other scripts may not
-show). The game reads UI files when it starts, so a new text needs a restart; the SDK gives plugins no
-way to write to the display while driving. The saved-texts list is a plain text file
-(`%APPDATA%\ets2u\destination_texts.txt`, one `route | text` per line), searched from disk, so it can hold
-millions of lines.
+The page has three layers, each over the one before:
+
+- **Static display**: a fixed text or picture, baked into the mod. It shows without a trip, and works
+  without the app.
+- **Display during a trip**: off (the static display stays), the game's own display, or your text with
+  `{destination}` and a fixed or random 3-digit route number, in the game's font or drawn as LED dots.
+  When the trip ends, the static display comes back.
+- **Override picture**: one of your pictures (each with a nickname), on the display until you press Wash.
+
+The mod is one unpacked folder, `ets2u_busdisplay_<tag>`, not a `.scs`: the game reads a folder mod's
+files as it needs them, so pictures the app writes while you drive (LED text, override pictures) can load.
+Anything that changes while you drive needs the app running: the game gives plugins no way to write to the
+display, so the app rewrites the template in the game's memory and makes the game redraw. That stays off
+while TruckersMP runs. The game won't redraw on the first trip after it starts, so that trip keeps the
+static display; switching to the trip display works from the second trip.
+
+Other programs on the same PC can send pictures and text through a small local API (off by default). The
+release includes `examples\display_api.py`, a Python example that uses only the standard library:
+`python display_api.py text "Venice" "Next Stop: Verona"`, `image sign.png`, `preset <nickname>`, `wash`.
+
+The saved-texts list is a plain text file (`%APPDATA%\ets2u\destination_texts.txt`, one `route | text`
+per line), searched from disk, so it can hold millions of lines.
 
 ## Livery pack
 

@@ -11,12 +11,18 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <AssemblyName>ets2u</AssemblyName>
-    <Version>0.14.1</Version>
+    <Version>0.15.0</Version>
   </PropertyGroup>
 
   <!-- Ship the speed plugin next to the exe when it's been built. -->
   <ItemGroup>
     <None Include="..\..\plugin\bin\ets2u_telemetry.dll" Link="plugin\ets2u_telemetry.dll" Condition="Exists('..\..\plugin\bin\ets2u_telemetry.dll')"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+  </ItemGroup>
+
+  <!-- An example of driving the destination display from another program, shipped as examples\display_api.py. -->
+  <ItemGroup>
+    <None Include="..\..\examples\display_api.py" Link="examples\display_api.py"
           CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
   </ItemGroup>
 

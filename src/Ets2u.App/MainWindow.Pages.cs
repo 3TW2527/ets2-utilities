@@ -26,7 +26,6 @@ public partial class MainWindow
             box.DisplayMemberPath = "Value";
             box.SelectedValuePath = "Key";
         }
-        BusColorBox.ItemsSource = Enum.GetValues<DisplayColor>();
     }
 
     string DescribePlugin()

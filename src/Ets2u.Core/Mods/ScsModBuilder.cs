@@ -12,8 +12,14 @@ namespace Ets2u.Core.Mods;
 /// </param>
 public sealed record ModSpec(string Id, string DisplayName, string Category, string Description, string PlayerTag = "")
 {
-    public string FileName => PlayerTag.Length == 0 ? $"{Id}.scs" : $"{Id}_{PlayerTag}.scs";
-    public string PackageName => Path.GetFileNameWithoutExtension(FileName);
+    /// <summary>
+    /// An unpacked folder mod instead of a .scs: the game reads its files from disk as it needs them,
+    /// so files written while it runs (the destination display's live pictures) can load.
+    /// </summary>
+    public bool Folder { get; init; }
+
+    public string FileName => PackageName + (Folder ? "" : ".scs");
+    public string PackageName => PlayerTag.Length == 0 ? Id : $"{Id}_{PlayerTag}";
 
     /// <summary>The untagged name v0.4 and earlier used.</summary>
     public string LegacyFileName => $"{Id}.scs";
@@ -47,6 +53,22 @@ public static class ScsModBuilder
         // Lets you join Convoy sessions whose host and players don't have this mod (the host must allow optional mods).
         "\tmp_mod_optional: true\n" +
         "}\n}\n";
+
+    /// <summary>
+    /// A folder mod's files: the manifest, description and icon, then <paramref name="files"/>. Keys are
+    /// paths inside the mod with forward slashes, e.g. "ui/template/x.sii".
+    /// </summary>
+    public static Dictionary<string, byte[]> FolderFiles(ModSpec spec, IReadOnlyDictionary<string, byte[]> files)
+    {
+        var all = new Dictionary<string, byte[]>
+        {
+            ["manifest.sii"] = Encoding.UTF8.GetBytes(Manifest(spec)),
+            ["description.txt"] = Encoding.UTF8.GetBytes(spec.Description),
+        };
+        if (Icon(spec) is { } icon) all[IconFile] = icon;
+        foreach (var (path, bytes) in files) all[path.Replace('\\', '/').TrimStart('/')] = bytes;
+        return all;
+    }
 
     /// <summary>Builds the archive in memory. Keys are paths inside the mod, e.g. "def/damage_data.sii".</summary>
     public static byte[] Build(ModSpec spec, IReadOnlyDictionary<string, byte[]> files)

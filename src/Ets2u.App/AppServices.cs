@@ -1,6 +1,7 @@
 using System.IO;
 using PluginInstaller = Ets2u.Core.Telemetry.PluginInstaller;
 using Ets2u.Core;
+using Ets2u.Core.Display;
 using Ets2u.Core.Extract;
 using Ets2u.Core.Features;
 using Ets2u.Core.Info;
@@ -90,7 +91,7 @@ public sealed class AppServices
 
     /// <summary>Whether the mod was ever created here, under this player's name or an older one.</summary>
     public bool ModExists(ModSpec mod) =>
-        File.Exists(Path.Combine(Paths.ModDir, Mine(mod).FileName)) || OldModFiles(mod).Any();
+        ModStatus.IsInstalled(Paths, Mine(mod)) || OldModFiles(mod).Any();
 
     /// <summary>
     /// Copies of the mod under other names: the untagged name v0.4 used, or another tag (settings reset).
@@ -113,21 +114,35 @@ public sealed class AppServices
         var game = Game ?? throw new InvalidOperationException("ETS2 wasn't found, so its files can't be read.");
 
         var built = GeneratedMods.Build(game, Settings, ModExists);
+        string Full(string key) => Path.Combine(Paths.ModDir, key.Replace('/', Path.DirectorySeparatorChar));
         var changed = built
-            .Where(m => !File.Exists(Path.Combine(Paths.ModDir, m.Key))
-                        || !File.ReadAllBytes(Path.Combine(Paths.ModDir, m.Key)).SequenceEqual(m.Value))
-            .ToDictionary(m => Path.Combine(Paths.ModDir, m.Key), m => m.Value);
+            .Where(m => !File.Exists(Full(m.Key)) || !File.ReadAllBytes(Full(m.Key)).SequenceEqual(m.Value))
+            .ToDictionary(m => Full(m.Key), m => m.Value);
 
         var old = GeneratedMods.All.SelectMany(OldModFiles).ToList();
+        var stale = GeneratedMods.StaleFolderFiles(Paths.ModDir, Settings, built).ToList();
+        var oldLive = OldLiveFolders().ToList();
+        var delete = old.Concat(stale).Concat(oldLive.SelectMany(d => Directory.EnumerateFiles(d, "*", SearchOption.AllDirectories))).ToList();
+
+        // Which override pictures the display mod on disk carries (the gallery is saved ahead of it).
+        var display = Path.Combine(Paths.ModDir, Mine(BusDisplay.Mod).FileName);
+        if (changed.Keys.Any(k => k.StartsWith(display + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)))
+            Settings.BusDisplay.Built = BusDisplay.BuiltNow(Settings.BusDisplay, DateTime.UtcNow);
+        else if (Settings.BusDisplay.Built is null && Directory.Exists(display))
+            Settings.BusDisplay.Built = BusDisplay.BuiltNow(Settings.BusDisplay, Directory.GetLastWriteTimeUtc(display));
 
         Settings.ModsBuiltForGameStamp = Paths.VersionStamp;
         Settings.ModsBuiltByApp = AppVersion;
         Settings.Save();
-        if (changed.Count == 0 && old.Count == 0) return "No changes.";
+        if (changed.Count == 0 && delete.Count == 0) return "No changes.";
 
-        Writer.Write("Rebuild mods: " + string.Join(", ", changed.Keys.Select(Path.GetFileName)), changed, old);
+        // Name mods, not files: a folder mod's files are named by their folder.
+        string ModName(string path) => Path.GetRelativePath(Paths.ModDir, path).Split(Path.DirectorySeparatorChar)[0];
+        var updated = changed.Keys.Select(ModName).Distinct().ToList();
+        Writer.Write("Rebuild mods: " + string.Join(", ", updated), changed, delete);
+        foreach (var dir in oldLive.Append(display)) RemoveEmptyFolders(dir);
         Changed?.Invoke();
-        var message = changed.Count == 0 ? "" : $"Updated {string.Join(", ", changed.Keys.Select(Path.GetFileName))}. ";
+        var message = updated.Count == 0 ? "" : $"Updated {string.Join(", ", updated)}. ";
         if (Settings.GMeterDropped)
         {
             Settings.GMeterDropped = false;
@@ -135,8 +150,26 @@ public sealed class AppServices
         }
         if (old.Count > 0)
             message += $"Removed the old {string.Join(", ", old.Select(Path.GetFileName))}: the mods have new file names, " +
-                       "so enable them again once in Mod Manager. ";
+                       "so check they're enabled in Mod Manager. ";
+        if (oldLive.Count > 0)
+            message += $"Removed {string.Join(", ", oldLive.Select(Path.GetFileName))}: its live pictures are in the Destination display mod now. ";
         return message + "Restart ETS2 to apply.";
+    }
+
+    /// <summary>The separate live pictures folder mod from before the destination display became one folder mod.</summary>
+    IEnumerable<string> OldLiveFolders() =>
+        !Directory.Exists(Paths.ModDir) ? [] :
+        Directory.EnumerateDirectories(Paths.ModDir, LiveFiles.OldFolderId + "*")
+            .Where(d => System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileName(d), $@"^{LiveFiles.OldFolderId}(_[0-9a-f]{{6}})?$"))
+            .ToList();
+
+    /// <summary>Removes folders left empty (deepest first), and the folder itself if nothing's left.</summary>
+    static void RemoveEmptyFolders(string dir)
+    {
+        if (!Directory.Exists(dir)) return;
+        foreach (var sub in Directory.EnumerateDirectories(dir, "*", SearchOption.AllDirectories).OrderByDescending(d => d.Length).ToList())
+            if (!Directory.EnumerateFileSystemEntries(sub).Any()) Directory.Delete(sub);
+        if (!Directory.EnumerateFileSystemEntries(dir).Any()) Directory.Delete(dir);
     }
 
     /// <summary>

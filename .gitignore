@@ -10,3 +10,4 @@ tools/
 game_cache/
 publish-*/
 build-release.bat
+__pycache__/

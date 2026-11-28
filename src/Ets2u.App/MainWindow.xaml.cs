@@ -87,6 +87,8 @@ public partial class MainWindow : Window
             _light?.Close();
             _gMeter?.Close();
             _hub?.Dispose();
+            // Puts the game's display template back before the app goes.
+            StopLive();
             // _mouseIndicator?.Close();
         };
     }

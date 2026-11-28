@@ -9,6 +9,25 @@ public static class GeneratedMods
     /// <summary>Mods built from the game's own files and the user's settings (the livery pack is built from other mods).</summary>
     public static IReadOnlyList<ModSpec> All => [NoDamage.Mod, Earnings.Mod, CoachComfort.Mod, HudMod.Mod, BusDisplay.Mod];
 
+    /// <summary>
+    /// Files in a folder mod that a new build (<paramref name="built"/>, from <see cref="Build"/>) no
+    /// longer has: a removed picture, the panel window once nothing needs it. The live picture slots
+    /// stay: the app fills them while the game runs. A folder mod that wasn't built is left alone.
+    /// </summary>
+    public static IEnumerable<string> StaleFolderFiles(string modDir, AppSettings s, IReadOnlyDictionary<string, byte[]> built)
+    {
+        foreach (var mod in All.Where(m => m.Folder).Select(m => ForPlayer(m, s)))
+        {
+            var dir = Path.Combine(modDir, mod.FileName);
+            if (!Directory.Exists(dir) || !built.Keys.Any(k => k.StartsWith(mod.FileName + "/", StringComparison.OrdinalIgnoreCase))) continue;
+            foreach (var file in Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories))
+            {
+                var inMod = Path.GetRelativePath(dir, file).Replace(Path.DirectorySeparatorChar, '/');
+                if (!built.ContainsKey($"{mod.FileName}/{inMod}") && !BusDisplay.IsLiveFile(inMod)) yield return file;
+            }
+        }
+    }
+
     /// <summary>The limits to write, or null to keep the game's.</summary>
     public static CoachGLimits? CoachLimits(AppSettings s) => s.CoachLimits is { IsStock: false } l ? l : null;
 
@@ -34,8 +53,11 @@ public static class GeneratedMods
         if (s.MapPositionEnabled || exists(HudMod.Mod))
             mods[Name(HudMod.Mod)] = HudMod.BuildMod(game, s);
         // The display template is in dlc_bus.scs, so this needs the coaches DLC.
-        if ((s.BusDisplay.Enabled || exists(BusDisplay.Mod)) && game.TryRead(BusDisplay.GamePath) is { } template)
-            mods[Name(BusDisplay.Mod)] = BusDisplay.BuildMod(template, s.BusDisplay);
+        // A folder mod: one entry per file, "<folder>/<path in mod>".
+        BusDisplay.Normalize(s.BusDisplay);
+        if ((s.BusDisplay.Enabled || exists(BusDisplay.Mod)) && game.TryRead(BusDisplay.GamePath) is not null)
+            foreach (var (path, bytes) in ScsModBuilder.FolderFiles(ForPlayer(BusDisplay.Mod, s), BusDisplay.ModFiles(game, s.BusDisplay)))
+                mods[$"{Name(BusDisplay.Mod)}/{path}"] = bytes;
         return mods;
     }
 }
