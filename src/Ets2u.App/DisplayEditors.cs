@@ -75,6 +75,15 @@ public sealed class SignStyleBox : StackPanel
         set => _lookRow.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    /// <summary>Off for the LED signs: each has its own size.</summary>
+    public bool ShowSize
+    {
+        get => _sizeRow.Visibility == Visibility.Visible;
+        set => _sizeRow.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    readonly Grid _sizeRow;
+
     public bool ShowKeepShape
     {
         get => _keepRow.Visibility == Visibility.Visible;
@@ -95,10 +104,10 @@ public sealed class SignStyleBox : StackPanel
             "LED dots draws each LED round with a gap, like a real sign (the mod then removes the game's own dot pattern). Plain pixels keeps them square.");
         Children.Add(_lookRow);
         Children.Add(DisplayRows.Row("LED colour", led, "Hex like FFCC00: every lit LED in that colour (a one-colour sign such as a 1-bit BMP lights its bright pixels). Empty: each LED keeps its picture's colour."));
-        var sizeRow = DisplayRows.Row("Sign size", _size);
+        _sizeRow = DisplayRows.Row("Sign size", _size);
         Grid.SetColumn(_sizeTip, 2);
-        sizeRow.Children.Add(_sizeTip);
-        Children.Add(sizeRow);
+        _sizeRow.Children.Add(_sizeTip);
+        Children.Add(_sizeRow);
         EmptySize = "the picture's own size";
         _keepRow = DisplayRows.Row("", _keep);
         Children.Add(_keepRow);
@@ -184,6 +193,13 @@ public sealed class SignPreview : StackPanel
     readonly TextBlock _caption = new() { Text = "Preview", Foreground = Ui.Brush(0x5A, 0x5A, 0x5A), VerticalAlignment = VerticalAlignment.Center };
     readonly InfoTip _info = new();
     readonly Image _image = new() { Stretch = Stretch.Fill };
+    readonly Border _frame;
+
+    /// <summary>
+    /// Shows a picture at its own shape (an LED sign: 4 screen pixels per LED), not stretched to the game
+    /// display's 6 : 1 window.
+    /// </summary>
+    public bool Natural { get; set; }
 
     public SignPreview()
     {
@@ -193,16 +209,22 @@ public sealed class SignPreview : StackPanel
         head.Children.Add(_info);
         Children.Add(head);
         RenderOptions.SetBitmapScalingMode(_image, BitmapScalingMode.HighQuality);
-        Children.Add(new Border
+        _frame = new Border
         {
             Background = Ui.Brush(0x12, 0x13, 0x16), BorderBrush = Ui.Brush(0x4A, 0x4E, 0x58), BorderThickness = new Thickness(3),
             CornerRadius = new CornerRadius(3), Width = 518, Height = 91, HorizontalAlignment = HorizontalAlignment.Left, Child = _image,
-        });
+        };
+        Children.Add(_frame);
     }
 
     public void Show(SignBitmap? texture, string caption, string info)
     {
         _image.Source = texture is null ? null : DisplayPictures.ToSource(texture);
+        if (Natural && texture is not null)
+        {
+            (_frame.Width, _frame.Height) = (texture.Width + 6, texture.Height + 6);
+            _image.Stretch = Stretch.Uniform;
+        }
         _caption.Text = caption;
         _info.Text = info;
     }

@@ -15,6 +15,8 @@
 // second (non-exclusive) DirectInput mouse. The app changes the camera's mixes in controls.sii so
 // the plugin can hold the camera still while the mouse steers (see kInputs).
 //
+// Model signs: the Destination display mod's LED sign accessories change live, see ets2u_signs.cpp.
+//
 // Built against SCS's telemetry and input SDK (MIT licence), tools/scs_sdk/include.
 
 #define WIN32_LEAN_AND_MEAN
@@ -38,6 +40,8 @@
 #include "amtrucks/scssdk_ats.h"
 #include "amtrucks/scssdk_telemetry_ats.h"
 #include "amtrucks/scssdk_input_ats.h"
+
+#include "ets2u_signs.h"
 #include "common/scssdk_telemetry_common_channels.h"
 #include "common/scssdk_telemetry_common_configs.h"
 #include "common/scssdk_telemetry_common_gameplay_events.h"
@@ -163,6 +167,7 @@ static SCSAPI_VOID store_fvector(const scs_string_t, const scs_u32_t, const scs_
 
 static SCSAPI_VOID on_frame_end(const scs_event_t, const void *const, const scs_context_t)
 {
+    signs_frame();
     if (!g_shared) return;
     // Vehicle space: x right, y up, z backwards. truck.local.acceleration.linear is how the velocity seen
     // from the truck changes, which leaves out the turning: in a steady corner that velocity is always
@@ -322,6 +327,7 @@ SCSAPI_RESULT scs_telemetry_init(const scs_u32_t version, const scs_telemetry_in
 
     if (!open_memory()) return SCS_RESULT_generic_error;
     g_shared->paused = 1;
+    signs_init(g_log); // model signs: see ets2u_signs.cpp
 
     const bool events_ok =
         p->register_for_event(SCS_TELEMETRY_EVENT_frame_end, on_frame_end, nullptr) == SCS_RESULT_ok &&
@@ -373,6 +379,7 @@ SCSAPI_RESULT scs_telemetry_init(const scs_u32_t version, const scs_telemetry_in
 SCSAPI_VOID scs_telemetry_shutdown(void)
 {
     // The game unregisters every callback itself on shutdown. The input side may still use the memory.
+    signs_shutdown();
     g_log = nullptr;
 }
 

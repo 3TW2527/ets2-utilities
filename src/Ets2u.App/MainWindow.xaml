@@ -396,229 +396,282 @@
             <TabItem x:Name="BusDisplayTab" Header="Destination display">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Style="{StaticResource Page}">
-                        <local:PageHeader Title="Destination display" Subtitle="Your own text or pictures on the coaches' front destination display." Needs="Mod"
-                                          Info="Mod: ets2u_busdisplay, one folder in the mod folder (a folder, so pictures drawn while you drive can load). Works on coaches with the &quot;standard destination display&quot; upgrade. Three layers: the static display is the fallback, the display during a trip goes over it, and an override picture goes over both until you wash it off. Changes to the mod need a game restart; live changes show at once."/>
-                        <CheckBox x:Name="BusDisplayBox" Content="Use my own destination display" Margin="0,8,0,0" Click="BusDisplay_Changed"/>
-
-                        <!-- Static: the fallback, baked into the mod -->
-                        <local:Heading Text="Static display"
-                                       Info="The fallback: what shows when there's no trip, and during a trip whenever the display during a trip is Off. Baked into the mod, so it works even without the app: Apply and restart the game to change it. It doesn't follow the trip, so there's no {destination} here."/>
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="Show" Width="110" VerticalAlignment="Center"/>
-                            <RadioButton x:Name="BusStaticNone" Content="Nothing" GroupName="BusStatic" Margin="0,0,16,0" Checked="BusStatic_Changed"/>
-                            <RadioButton x:Name="BusStaticText" Content="A fixed text" GroupName="BusStatic" Margin="0,0,16,0" Checked="BusStatic_Changed"/>
-                            <RadioButton x:Name="BusStaticPicture" Content="A picture" GroupName="BusStatic" Checked="BusStatic_Changed"/>
-                            <local:InfoTip Text="Nothing: without a trip the display shows what the display during a trip shows when it doesn't need one (your text with an empty destination, or the game's own, blank display)."/>
+                        <local:PageHeader Title="Destination display" Subtitle="Your own text or pictures on the coaches' destination displays: the game's own, and LED signs in real sign sizes." Needs="Mod|Plugin (LED signs)|App open while driving"
+                                          Info="Mod: ets2u_busdisplay, one folder in the mod folder. Each display has its own static display (the fallback) and the game's display and the LED signs each have their own trip display. The game's own display can only be switched through its template (the app edits the game's memory for that, and the game won't redraw on the first trip after it starts). The LED signs are drawn by the app at any moment: any trip, without one, two rows, override pictures. Changes to the mod need a game restart; live changes show at once."/>
+                        <CheckBox x:Name="BusDisplayBox" Content="Change the game's own destination display" Margin="0,8,0,0" Click="BusDisplay_Changed"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                            <CheckBox x:Name="BusModelSignsBox" Content="Add LED signs in real sign sizes to the coaches' upgrade shop" VerticalAlignment="Center" Click="BusDisplay_Changed"/>
+                            <local:InfoTip Text="Three new destination display upgrades for every coach (Volvo 9700, MAN Lion's, Scania Touring), at the stock sign's price: LED signs of 128 × 32, 144 × 19 and 160 × 24 LEDs, each LED a real dot. The app draws them live: needs the app running, its plugin installed (the same plugin as the speed overlay and driving alerts), and the game on DirectX 11 or OpenGL. Apply and restart the game, then fit one at a service shop."/>
                         </StackPanel>
-                        <StackPanel x:Name="BusStaticTextPanel" Margin="0,6,0,0">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="110"/>
-                                    <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Text" VerticalAlignment="Center"/>
-                                <TextBox x:Name="BusStaticTextBox" Grid.Column="1" Margin="0,3" TextChanged="BusDisplay_Changed"/>
-                            </Grid>
-                            <local:TextLookBox x:Name="BusStaticLook"/>
-                            <local:TextPreview x:Name="BusStaticTextPreview"/>
-                        </StackPanel>
-                        <StackPanel x:Name="BusStaticPicturePanel" Margin="0,6,0,0">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="110"/>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Picture" VerticalAlignment="Center"/>
-                                <TextBox x:Name="BusStaticPicturePath" Grid.Column="1" IsReadOnly="True" Margin="0,3"/>
-                                <Button Grid.Column="2" Content="Choose…" Click="BusStaticPictureBrowse_Click" Margin="8,3,0,3" Padding="8,2"/>
-                                <Button Grid.Column="3" Content="Paste" Click="BusStaticPicturePaste_Click" Margin="4,3,0,3" Padding="8,2"
-                                        ToolTip="Use the picture on the clipboard (a copied image or picture file). It's kept in the app's settings folder."/>
-                            </Grid>
-                            <local:SignStyleBox x:Name="BusStaticStyle"/>
-                            <local:SignPreview x:Name="BusStaticPicturePreview"/>
+                        <StackPanel x:Name="BusPluginRow" Orientation="Horizontal" Margin="22,4,0,0">
+                            <TextBlock x:Name="BusPluginNote" VerticalAlignment="Center" Foreground="#5A5A5A" TextWrapping="Wrap" MaxWidth="640"/>
+                            <Button x:Name="BusInstallPluginButton" Content="Install plugin" Click="InstallPlugin_Click" Margin="8,0,0,0" Padding="8,2"/>
                         </StackPanel>
 
-                        <!-- During a trip: over the static display -->
-                        <local:Heading Text="Display during a trip"
-                                       Info="What shows during a trip (a job), over the static display; when the trip ends the static display comes back. Anything that differs from the static display, or follows the trip, needs the app running: it changes the display by editing the game's memory, the only way the game allows. Every change is checked and undone when the app closes, and it stays off while TruckersMP runs. The game can't redraw the display on the first trip after it starts, so that trip keeps the static display. When a trip ends, the static display comes back."/>
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="Mode" Width="110" VerticalAlignment="Center"/>
-                            <ComboBox x:Name="BusTripBox" Width="420" SelectionChanged="BusTrip_Changed"/>
-                            <local:InfoTip x:Name="BusTripInfo"/>
-                        </StackPanel>
 
-                        <!-- 3: custom text -->
-                        <StackPanel x:Name="BusCustomPanel" Margin="0,6,0,0">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="110"/>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition/>
-                                    <RowDefinition/>
-                                    <RowDefinition/>
-                                </Grid.RowDefinitions>
-                                <TextBlock Text="Route number" VerticalAlignment="Center"/>
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="0,3">
-                                    <RadioButton x:Name="BusRouteFixed" Content="Fixed:" GroupName="BusRouteKind" VerticalAlignment="Center" Checked="BusDisplay_Changed"/>
-                                    <TextBox x:Name="BusRouteBox" Width="90" Margin="6,0,16,0" TextChanged="BusDisplay_Changed"/>
-                                    <RadioButton x:Name="BusRouteRandom" Content="Random 3 digits" GroupName="BusRouteKind" VerticalAlignment="Center" Checked="BusDisplay_Changed"/>
-                                    <local:InfoTip Text="Fixed: anything you type (empty for no route number). Random: a new number from 100 to 999 for each trip; the app picks it before the trip starts."/>
+                        <TabControl x:Name="BusPages" Margin="0,12,0,0">
+                            <TabItem Header="Static display">
+                                <StackPanel Margin="8">
+                                    <TextBlock TextWrapping="Wrap" Foreground="#5A5A5A" Margin="0,0,0,6"
+                                               Text="Each display has its own fallback: what it shows without a trip, and during a trip when its trip mode is Off."/>
+                                    <TabControl x:Name="BusStaticPages">
+                                        <TabItem Header="The game's display">
+                                            <StackPanel Margin="8">
+                                                <local:Heading Text="The game's display"
+                                                               Info="The game's display's fallback: what shows when there's no trip, and during a trip when its trip mode is Off. Baked into the mod, so it works without the app (Apply and restart the game to change it). It doesn't follow the trip, so there's no {destination} here."/>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="Show" Width="110" VerticalAlignment="Center"/>
+                                                    <RadioButton x:Name="BusStaticNone" Content="Nothing" GroupName="BusStatic" Margin="0,0,16,0" Checked="BusStatic_Changed"/>
+                                                    <RadioButton x:Name="BusStaticText" Content="A fixed text" GroupName="BusStatic" Margin="0,0,16,0" Checked="BusStatic_Changed"/>
+                                                    <RadioButton x:Name="BusStaticPicture" Content="A picture" GroupName="BusStatic" Checked="BusStatic_Changed"/>
+                                                    <local:InfoTip Text="Nothing: without a trip the display shows its trip display where that doesn't need a trip (your text with an empty destination), or else the game's own, blank display."/>
+                                                </StackPanel>
+                                                <StackPanel x:Name="BusStaticTextPanel" Margin="0,6,0,0">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="110"/>
+                                                            <ColumnDefinition Width="*"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Text="Text" VerticalAlignment="Center"/>
+                                                        <TextBox x:Name="BusStaticTextBox" Grid.Column="1" Margin="0,3" TextChanged="BusDisplay_Changed"/>
+                                                    </Grid>
+                                                    <local:TextLookBox x:Name="BusStaticLook"/>
+                                                    <local:TextPreview x:Name="BusStaticTextPreview"/>
+                                                </StackPanel>
+                                                <StackPanel x:Name="BusStaticPicturePanel" Margin="0,6,0,0">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="110"/>
+                                                            <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Text="Picture" VerticalAlignment="Center"/>
+                                                        <TextBox x:Name="BusStaticPicturePath" Grid.Column="1" IsReadOnly="True" Margin="0,3"/>
+                                                        <Button Grid.Column="2" Content="Choose…" Click="BusStaticPictureBrowse_Click" Margin="8,3,0,3" Padding="8,2"/>
+                                                        <Button Grid.Column="3" Content="Paste" Click="BusStaticPicturePaste_Click" Margin="4,3,0,3" Padding="8,2"
+                                                                ToolTip="Use the picture on the clipboard (a copied image or picture file). It's kept in the app's settings folder."/>
+                                                    </Grid>
+                                                    <local:SignStyleBox x:Name="BusStaticStyle" ShowLook="False"/>
+                                                    <local:SignPreview x:Name="BusStaticPicturePreview"/>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </TabItem>
+                                        <TabItem x:Name="BusStaticSign0Tab" Header="LED sign 128 × 32">
+                                            <local:SignStaticBox x:Name="BusSignStatic0" Slot="0" Margin="8"/>
+                                        </TabItem>
+                                        <TabItem x:Name="BusStaticSign1Tab" Header="LED sign 144 × 19">
+                                            <local:SignStaticBox x:Name="BusSignStatic1" Slot="1" Margin="8"/>
+                                        </TabItem>
+                                        <TabItem x:Name="BusStaticSign2Tab" Header="LED sign 160 × 24">
+                                            <local:SignStaticBox x:Name="BusSignStatic2" Slot="2" Margin="8"/>
+                                        </TabItem>
+                                    </TabControl>
                                 </StackPanel>
-                                <TextBlock Grid.Row="1" Text="Route side" VerticalAlignment="Center"/>
-                                <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0,3">
-                                    <RadioButton x:Name="BusRouteLeft" Content="Left" GroupName="BusRouteSide" Margin="0,0,16,0" Checked="BusDisplay_Changed"/>
-                                    <RadioButton x:Name="BusRouteRight" Content="Right" GroupName="BusRouteSide" Checked="BusDisplay_Changed"/>
+                            </TabItem>
+                            <TabItem Header="During a trip">
+                                <StackPanel Margin="8">
+                                <!-- The game's display during a trip -->
+                                <local:Heading Text="The game's display during a trip"
+                                               Info="What the game's own display shows during a trip (a job), over the static display; when the trip ends the static display comes back. Switching between the static display and the trip display, and a random route number, need the app running: it changes the display by editing the game's memory, the only way the game allows. Every change is checked and undone when the app closes, and it stays off while TruckersMP runs. The game can't redraw its display on the first trip after it starts, so that trip keeps the static display."/>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="Mode" Width="110" VerticalAlignment="Center"/>
+                                    <ComboBox x:Name="BusTripBox" Width="420" SelectionChanged="BusTrip_Changed"/>
+                                    <local:InfoTip x:Name="BusTripInfo"/>
                                 </StackPanel>
-                                <TextBlock Grid.Row="2" Text="Text" VerticalAlignment="Center"/>
-                                <TextBox x:Name="BusTextBox" Grid.Row="2" Grid.Column="1" Margin="0,3" TextChanged="BusDisplay_Changed"/>
-                                <Button Grid.Row="2" Grid.Column="2" Content="Insert {destination}" Click="InsertDestination_Click"
-                                        Margin="8,3,0,3" Padding="8,2"/>
-                            </Grid>
-                            <StackPanel Orientation="Horizontal" Margin="0,3">
-                                <TextBlock Text="Style" Width="110" VerticalAlignment="Center"/>
-                                <RadioButton x:Name="BusCustomFont" Content="Game's font" GroupName="BusCustomLook" Margin="0,0,16,0" Checked="BusTripLook_Changed"/>
-                                <RadioButton x:Name="BusCustomLed" Content="LED dots" GroupName="BusCustomLook" Checked="BusTripLook_Changed"/>
-                                <local:InfoTip Text="Game's font: baked into the mod, works without the app (unless there's a static display to switch from). LED dots: the text drawn as LEDs over the whole display, like a picture; it needs the app running, and shows from the second trip after starting the game."/>
-                            </StackPanel>
-                            <StackPanel x:Name="BusCustomFontPanel">
-                                <local:TextLookBox x:Name="BusTripLook"/>
-                                <local:TextPreview x:Name="BusTripTextPreview"/>
-                            </StackPanel>
-                            <StackPanel x:Name="BusCustomLedPanel">
-                                <local:SignStyleBox x:Name="BusCustomStyle" ShowLook="False" ShowKeepShape="False" EmptySize="160 × 27, the shape of the whole display"/>
-                                <local:SignPreview x:Name="BusCustomLedPreview"/>
-                            </StackPanel>
 
-                            <Expander Header="Saved texts" Margin="0,10,0,0">
-                                <StackPanel Margin="0,6,0,0">
-                                    <Grid Margin="0,0,0,4">
+                                <StackPanel x:Name="BusCustomPanel" Margin="0,6,0,0">
+                                    <Grid>
                                         <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="50"/>
+                                            <ColumnDefinition Width="110"/>
                                             <ColumnDefinition Width="*"/>
                                             <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Text="Find" VerticalAlignment="Center"/>
-                                        <TextBox x:Name="BusListFilter" Grid.Column="1" TextChanged="BusListFilter_Changed"/>
-                                        <local:InfoTip x:Name="BusListInfo" Grid.Column="2"/>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition/>
+                                            <RowDefinition/>
+                                            <RowDefinition/>
+                                        </Grid.RowDefinitions>
+                                        <TextBlock Text="Route number" VerticalAlignment="Center"/>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="0,3">
+                                            <RadioButton x:Name="BusRouteFixed" Content="Fixed:" GroupName="BusRouteKind" VerticalAlignment="Center" Checked="BusDisplay_Changed"/>
+                                            <TextBox x:Name="BusRouteBox" Width="90" Margin="6,0,16,0" TextChanged="BusDisplay_Changed"/>
+                                            <RadioButton x:Name="BusRouteRandom" Content="Random 3 digits" GroupName="BusRouteKind" VerticalAlignment="Center" Checked="BusDisplay_Changed"/>
+                                            <local:InfoTip Text="Fixed: anything you type (empty for no route number). Random: a new number from 100 to 999 for each trip; the app picks it before the trip starts."/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Row="1" Text="Route side" VerticalAlignment="Center"/>
+                                        <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0,3">
+                                            <RadioButton x:Name="BusRouteLeft" Content="Left" GroupName="BusRouteSide" Margin="0,0,16,0" Checked="BusDisplay_Changed"/>
+                                            <RadioButton x:Name="BusRouteRight" Content="Right" GroupName="BusRouteSide" Checked="BusDisplay_Changed"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Row="2" Text="Text" VerticalAlignment="Center"/>
+                                        <TextBox x:Name="BusTextBox" Grid.Row="2" Grid.Column="1" Margin="0,3" TextChanged="BusDisplay_Changed"/>
+                                        <Button Grid.Row="2" Grid.Column="2" Content="Insert {destination}" Click="InsertDestination_Click"
+                                                Margin="8,3,0,3" Padding="8,2"/>
                                     </Grid>
-                                    <ListBox x:Name="BusList" Height="170" VirtualizingPanel.IsVirtualizing="True"
-                                             MouseDoubleClick="BusList_DoubleClick"/>
-                                    <WrapPanel Margin="0,4,0,0">
-                                        <Button Content="Use selected" Click="BusUseSelected_Click" Margin="0,0,8,6"/>
-                                        <Button Content="Pick one at random" Click="BusRandom_Click" Margin="0,0,8,6"/>
-                                        <Button Content="Save current to list" Click="BusSaveCurrent_Click" Margin="0,0,8,6"/>
-                                        <Button Content="Import list…" Click="BusImport_Click" Margin="0,0,8,6"/>
-                                        <Button Content="Open list file" Click="BusOpenList_Click" Margin="0,0,8,6"/>
-                                        <local:InfoTip Margin="0,0,0,6" Text="Keep as many texts as you like (millions are fine): one per line in a text file, &quot;route | text&quot; or just &quot;text&quot;. Search it, pick one (it fills the route number and text above), apply. Only the first 1,000 matches are listed."/>
-                                    </WrapPanel>
+                                    <local:TextLookBox x:Name="BusTripLook"/>
+                                    <local:TextPreview x:Name="BusTripTextPreview"/>
+
+                                    <Expander Header="Saved texts" Margin="0,10,0,0">
+                                        <StackPanel Margin="0,6,0,0">
+                                            <Grid Margin="0,0,0,4">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="50"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="Find" VerticalAlignment="Center"/>
+                                                <TextBox x:Name="BusListFilter" Grid.Column="1" TextChanged="BusListFilter_Changed"/>
+                                                <local:InfoTip x:Name="BusListInfo" Grid.Column="2"/>
+                                            </Grid>
+                                            <ListBox x:Name="BusList" Height="170" VirtualizingPanel.IsVirtualizing="True"
+                                                     MouseDoubleClick="BusList_DoubleClick"/>
+                                            <WrapPanel Margin="0,4,0,0">
+                                                <Button Content="Use selected" Click="BusUseSelected_Click" Margin="0,0,8,6"/>
+                                                <Button Content="Pick one at random" Click="BusRandom_Click" Margin="0,0,8,6"/>
+                                                <Button Content="Save current to list" Click="BusSaveCurrent_Click" Margin="0,0,8,6"/>
+                                                <Button Content="Import list…" Click="BusImport_Click" Margin="0,0,8,6"/>
+                                                <Button Content="Open list file" Click="BusOpenList_Click" Margin="0,0,8,6"/>
+                                                <local:InfoTip Margin="0,0,0,6" Text="Keep as many texts as you like (millions are fine): one per line in a text file, &quot;route | text&quot; or just &quot;text&quot;. Search it, pick one (it fills the route number and text above), apply. Only the first 1,000 matches are listed."/>
+                                            </WrapPanel>
+                                        </StackPanel>
+                                    </Expander>
                                 </StackPanel>
-                            </Expander>
-                        </StackPanel>
+                                <TextBlock x:Name="BusLiveStatus" Style="{StaticResource Status}" Margin="0,6,0,0"/>
 
-                        <!-- 4: next stop -->
-                        <StackPanel x:Name="BusNextStopPanel" Margin="0,6,0,0">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="Second row" Width="110" VerticalAlignment="Center"/>
-                                <TextBox x:Name="BusNextStopLabel" Width="110" TextChanged="BusLiveText_Changed"/>
-                                <local:InfoTip Text="The label before the next stop. Changes at once, no Apply needed."/>
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,3">
-                                <TextBlock Text="Style" Width="110" VerticalAlignment="Center"/>
-                                <RadioButton x:Name="BusRowFont" Content="Game's font" GroupName="BusRowLook" Margin="0,0,16,0" Checked="BusTripLook_Changed"/>
-                                <RadioButton x:Name="BusRowLed" Content="LED dots" GroupName="BusRowLook" Checked="BusTripLook_Changed"/>
-                                <local:InfoTip Text="Game's font: the rows in the game's own lettering. LED dots: drawn as LEDs over the whole display, like a picture (each new pair of names takes one of the game session's picture slots; when they run out it falls back to the game's font)."/>
-                            </StackPanel>
-                            <StackPanel x:Name="BusRowFontPanel">
-                                <local:TextLookBox x:Name="BusRowLook"/>
-                                <local:TextPreview x:Name="BusRowTextPreview"/>
-                            </StackPanel>
-                            <StackPanel x:Name="BusRowLedPanel">
-                                <local:SignStyleBox x:Name="BusRowStyle" ShowLook="False" ShowKeepShape="False" EmptySize="160 × 27, the shape of the whole display"/>
-                                <local:SignPreview x:Name="BusRowPreview"/>
-                            </StackPanel>
-                        </StackPanel>
-                        <TextBlock x:Name="BusLiveStatus" Style="{StaticResource Status}" Margin="0,6,0,0"/>
-
-                        <!-- Override: any time, until washed off -->
-                        <local:Heading Text="Override picture"
-                                       Info="Put one of your pictures on the display, over the static display and the trip display, until you press Wash. During a trip it shows at once; without a trip it shows when one starts or ends. Needs the app running and the mod applied."/>
-
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                            <TextBlock Text="Pictures" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                            <local:InfoTip Text="Your pictures, each with a nickname (other programs use it too: POST /display/preset/{nickname}). Apply (then restart the game once) builds them into the mod, so they're sharp and use nothing up. The list, the nicknames and their colour and size are saved as you edit them. Until they're built in and the game restarted, or after you change their colour and size, Send still works but takes one of this game session's picture slots."/>
-                        </StackPanel>
-                        <Grid Margin="4,0,0,2">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="168"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="Nickname" Foreground="#5A5A5A"/>
-                            <TextBlock Grid.Column="1" Text="File" Foreground="#5A5A5A"/>
-                        </Grid>
-                        <ListBox x:Name="BusPresetList" Height="130" HorizontalContentAlignment="Stretch">
-                            <ListBox.ItemContainerStyle>
-                                <Style TargetType="ListBoxItem">
-                                    <!-- Clicking a nickname selects its row; the selection then stays until another row is picked. -->
-                                    <EventSetter Event="PreviewGotKeyboardFocus" Handler="BusPresetItem_Focused"/>
-                                </Style>
-                            </ListBox.ItemContainerStyle>
-                            <ListBox.ItemTemplate>
-                                <DataTemplate>
-                                    <Grid>
+                                    <StackPanel x:Name="BusSignTripPanel">
+                                    <local:Heading Text="LED signs during a trip"
+                                                   Info="What the LED signs show during a trip (the same on every size), over each size's static display. The app draws them at once, on every trip (the first after starting the game too) and without one. These settings take effect at once: no Apply needed."/>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="Mode" Width="110" VerticalAlignment="Center"/>
+                                        <ComboBox x:Name="BusSignTripBox" Width="420" SelectionChanged="BusSignTrip_Changed"/>
+                                    </StackPanel>
+                                    <StackPanel x:Name="BusSignCustomPanel" Margin="0,6,0,0">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="110"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition/>
+                                                <RowDefinition/>
+                                                <RowDefinition/>
+                                            </Grid.RowDefinitions>
+                                            <TextBlock Text="Route number" VerticalAlignment="Center"/>
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="0,3">
+                                                <RadioButton x:Name="BusSignRouteFixed" Content="Fixed:" GroupName="BusSignRouteKind" VerticalAlignment="Center" Checked="BusSign_Changed"/>
+                                                <TextBox x:Name="BusSignRouteBox" Width="90" Margin="6,0,16,0" TextChanged="BusSignText_Changed"/>
+                                                <RadioButton x:Name="BusSignRouteRandom" Content="Random 3 digits" GroupName="BusSignRouteKind" VerticalAlignment="Center" Checked="BusSign_Changed"/>
+                                            </StackPanel>
+                                            <TextBlock Grid.Row="1" Text="Route side" VerticalAlignment="Center"/>
+                                            <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0,3">
+                                                <RadioButton x:Name="BusSignRouteLeft" Content="Left" GroupName="BusSignRouteSide" Margin="0,0,16,0" Checked="BusSign_Changed"/>
+                                                <RadioButton x:Name="BusSignRouteRight" Content="Right" GroupName="BusSignRouteSide" Checked="BusSign_Changed"/>
+                                            </StackPanel>
+                                            <TextBlock Grid.Row="2" Text="Text" VerticalAlignment="Center"/>
+                                            <TextBox x:Name="BusSignTextBox" Grid.Row="2" Grid.Column="1" Margin="0,3" TextChanged="BusSignText_Changed"/>
+                                            <Button Grid.Row="2" Grid.Column="2" Content="Insert {destination}" Click="InsertSignDestination_Click"
+                                                    Margin="8,3,0,3" Padding="8,2"/>
+                                        </Grid>
+                                    </StackPanel>
+                                    <StackPanel x:Name="BusSignRowsPanel" Orientation="Horizontal" Margin="0,6,0,0">
+                                        <TextBlock Text="Second row" Width="110" VerticalAlignment="Center"/>
+                                        <TextBox x:Name="BusNextStopLabel" Width="110" TextChanged="BusSignText_Changed"/>
+                                        <local:InfoTip Text="The label before the next stop. On the last leg, when the next stop is the destination, the sign shows the destination alone."/>
+                                    </StackPanel>
+                                    <StackPanel x:Name="BusSignColorPanel" Orientation="Horizontal" Margin="0,6,0,0">
+                                        <TextBlock Text="LED colour" Width="110" VerticalAlignment="Center"/>
+                                        <ComboBox x:Name="BusSignColorBox" Width="140" SelectionChanged="BusSignTrip_Changed"/>
+                                    </StackPanel>
+                                    <TextBlock Text="Previews (a trip to Venice, next stop Verona; with the mode Off, each sign's own static display)" Foreground="#5A5A5A" Margin="0,8,0,0"/>
+                                    <local:SignPreview x:Name="BusSignPreview0" Natural="True"/>
+                                    <local:SignPreview x:Name="BusSignPreview1" Natural="True"/>
+                                    <local:SignPreview x:Name="BusSignPreview2" Natural="True"/>
+                                    <TextBlock x:Name="BusSignStatus" Style="{StaticResource Status}" Margin="0,6,0,0"/>
+                                    </StackPanel>
+                                    <TextBlock x:Name="BusSignTripOff" Style="{StaticResource Status}" Margin="0,8,0,0" Text="The LED signs are off: tick Add LED signs in real sign sizes above, then Apply."/>
+                                </StackPanel>
+                            </TabItem>
+                            <TabItem Header="Override">
+                                <StackPanel Margin="8">
+                                    <StackPanel x:Name="BusSignOverridePanel">
+                                    <!-- Override: any time, until washed off -->
+                                    <local:Heading Text="LED signs: override picture"
+                                                   Info="Put one of your pictures on the LED signs of its size, over the static display and the trip display, at once and until you press Wash. The signs show pictures pixel for pixel, so a picture must be exactly 128 × 32, 144 × 19 or 160 × 24: it goes to the signs of that size only, and other sizes can't be sent."/>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                        <TextBlock Text="Pictures" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                        <local:InfoTip Text="Your pictures, each with a nickname (other programs use it too: POST /display/preset/{nickname}). The list, the nicknames and how they're drawn are saved as you edit them; nothing to apply."/>
+                                    </StackPanel>
+                                    <Grid Margin="4,0,0,2">
                                         <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="160"/>
+                                            <ColumnDefinition Width="168"/>
+                                            <ColumnDefinition Width="90"/>
                                             <ColumnDefinition Width="*"/>
                                         </Grid.ColumnDefinitions>
-                                        <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Margin="0,1,8,1" TextChanged="BusPresetName_Changed"/>
-                                        <TextBlock Grid.Column="1" Text="{Binding Path}" ToolTip="{Binding Path}" VerticalAlignment="Center"
-                                                   TextTrimming="CharacterEllipsis" Foreground="#5A5A5A"/>
+                                        <TextBlock Text="Nickname" Foreground="#5A5A5A"/>
+                                        <TextBlock Grid.Column="1" Text="Size" Foreground="#5A5A5A"/>
+                                        <TextBlock Grid.Column="2" Text="File" Foreground="#5A5A5A"/>
                                     </Grid>
-                                </DataTemplate>
-                            </ListBox.ItemTemplate>
-                        </ListBox>
-                        <WrapPanel Margin="0,4,0,0">
-                            <Button Content="Add files…" Click="BusPresetAdd_Click" Margin="0,0,8,6"/>
-                            <Button Content="Paste" Click="BusPresetPaste_Click" Margin="0,0,8,6"
-                                    ToolTip="Add the picture on the clipboard (a copied image or picture file). It's kept in the app's settings folder."/>
-                            <Button Content="Remove" Click="BusPresetRemove_Click" Margin="0,0,8,6"/>
-                        </WrapPanel>
+                                    <ListBox x:Name="BusPresetList" Height="130" HorizontalContentAlignment="Stretch">
+                                        <ListBox.ItemContainerStyle>
+                                            <Style TargetType="ListBoxItem">
+                                                <!-- Clicking a nickname selects its row; the selection then stays until another row is picked. -->
+                                                <EventSetter Event="PreviewGotKeyboardFocus" Handler="BusPresetItem_Focused"/>
+                                            </Style>
+                                        </ListBox.ItemContainerStyle>
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="160"/>
+                                                        <ColumnDefinition Width="90"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Margin="0,1,8,1" TextChanged="BusPresetName_Changed"/>
+                                                    <TextBlock Grid.Column="1" Text="{Binding SizeText}" VerticalAlignment="Center"/>
+                                                    <TextBlock Grid.Column="2" Text="{Binding Path}" ToolTip="{Binding Path}" VerticalAlignment="Center"
+                                                               TextTrimming="CharacterEllipsis" Foreground="#5A5A5A"/>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                    <WrapPanel Margin="0,4,0,0">
+                                        <Button Content="Add files…" Click="BusPresetAdd_Click" Margin="0,0,8,6"/>
+                                        <Button Content="Paste" Click="BusPresetPaste_Click" Margin="0,0,8,6"
+                                                ToolTip="Add the picture on the clipboard (a copied image or picture file). It's kept in the app's settings folder."/>
+                                        <Button Content="Remove" Click="BusPresetRemove_Click" Margin="0,0,8,6"/>
+                                    </WrapPanel>
 
-                        <StackPanel Orientation="Horizontal" Margin="0,10,0,4">
-                            <TextBlock Text="Colour and size" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                            <local:InfoTip Text="How every override picture becomes the sign. The preview shows the picture selected above."/>
-                        </StackPanel>
-                        <local:SignStyleBox x:Name="BusOverrideStyle"/>
-                        <local:SignPreview x:Name="BusOverridePreview"/>
+                                    <StackPanel Orientation="Horizontal" Margin="0,10,0,4">
+                                        <TextBlock Text="Colour" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                        <local:InfoTip Text="How override pictures light the LEDs: their own colours, or every lit pixel in one LED colour. The preview shows the picture selected above on the sign of its size."/>
+                                    </StackPanel>
+                                    <local:SignStyleBox x:Name="BusOverrideStyle" ShowLook="False" ShowSize="False" ShowKeepShape="False"/>
+                                    <local:SignPreview x:Name="BusOverridePreview" Natural="True"/>
 
-                        <Border BorderBrush="#C9D8E8" Background="#F4F8FC" BorderThickness="1" CornerRadius="4" Padding="12,10" Margin="0,12,0,0">
-                            <DockPanel>
-                                <Button DockPanel.Dock="Right" Content="Wash" Click="BusLiveClear_Click" Padding="22,6" Margin="0"
-                                        ToolTip="Take the override picture off: back to the static display and the display during a trip."/>
-                                <StackPanel Orientation="Horizontal">
-                                    <Button Content="Send" Click="BusSend_Click" Padding="22,6" FontWeight="SemiBold"
-                                            ToolTip="Put the selected picture on the display now, until you press Wash."/>
-                                    <TextBlock x:Name="BusSendTarget" VerticalAlignment="Center" Margin="4,0,0,0" Foreground="#5A5A5A"/>
+                                    <Border BorderBrush="#C9D8E8" Background="#F4F8FC" BorderThickness="1" CornerRadius="4" Padding="12,10" Margin="0,12,0,0">
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Content="Wash" Click="BusLiveClear_Click" Padding="22,6" Margin="0"
+                                                    ToolTip="Take the override off the LED signs: back to the display during a trip and the static display."/>
+                                            <StackPanel Orientation="Horizontal">
+                                                <Button x:Name="BusSendButton" Content="Send" Click="BusSend_Click" Padding="22,6" FontWeight="SemiBold"
+                                                        ToolTip="Put the selected picture on the LED signs of its size now, until you press Wash."/>
+                                                <TextBlock x:Name="BusSendTarget" VerticalAlignment="Center" Margin="4,0,0,0" Foreground="#5A5A5A"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Border>
+
+                                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                        <CheckBox x:Name="BusApiBox" Content="Let my other programs send pictures and text to the LED signs, on port" VerticalAlignment="Center" Click="BusLive_Changed"/>
+                                        <TextBox x:Name="BusApiPort" Width="60" Margin="8,0,0,0" TextChanged="BusLiveText_Changed"/>
+                                        <local:InfoTip x:Name="BusApiInfo"/>
+                                    </StackPanel>
+                                    </StackPanel>
+                                    <TextBlock x:Name="BusSignOverrideOff" Style="{StaticResource Status}" Margin="0,8,0,0" Text="The LED signs are off: tick Add LED signs in real sign sizes above, then Apply."/>
                                 </StackPanel>
-                            </DockPanel>
-                        </Border>
-
-                        <!-- Destination pictures: on hold (no pictures planned for now).
-                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                            <CheckBox x:Name="BusDestPicturesBox" Content="My pictures for destinations" VerticalAlignment="Center" Click="BusDisplay_Changed"/>
-                            <Button Content="Open folder" Click="BusDestFolder_Click" Margin="8,0,0,0" Padding="6,1"/>
-                            <TextBlock x:Name="BusDestCount" Foreground="#5A5A5A" VerticalAlignment="Center" Margin="8,0,0,0"/>
-                        </StackPanel>
-                        -->
-                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                            <CheckBox x:Name="BusApiBox" Content="Let my other programs send pictures and text, on port" VerticalAlignment="Center" Click="BusLive_Changed"/>
-                            <TextBox x:Name="BusApiPort" Width="60" Margin="8,0,0,0" TextChanged="BusLiveText_Changed"/>
-                            <local:InfoTip x:Name="BusApiInfo"/>
-                        </StackPanel>
+                            </TabItem>
+                        </TabControl>
 
                         <Border Style="{StaticResource ApplyBar}">
                             <StackPanel>

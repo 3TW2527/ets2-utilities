@@ -109,12 +109,13 @@ public class DisplayPictureTests
     const string Stock = "<offset vshift=-12><align hstyle=center vstyle=center><font face=/font/normal_bold.font xscale=5 yscale=5.5 spacing=1><color value=FF03B0FA><nowrap>%0</nowrap></font></align>";
 
     [Fact]
-    public void StaticPictureShipsAsTheFallbackWithTheGallery()
+    public void StaticPictureShipsInPlainPixelsUnderTheGamesGrid()
     {
         BusDisplay.LoadPicture = _ => Kmb();
         var s = new BusDisplaySettings
         {
-            Enabled = true, Static = StaticDisplay.Picture, StaticPicturePath = Here, Trip = TripMode.NextStop,
+            Enabled = true, Static = StaticDisplay.Picture, StaticPicturePath = Here, Trip = TripMode.GameDefault,
+            StaticStyle = new SignStyle { Look = SignLook.LedDots },
             Presets = [new DisplayPreset { Name = "a", Path = Here }],
         };
         Assert.True(BusDisplay.UsesLiveSlot(s));
@@ -122,20 +123,11 @@ public class DisplayPictureTests
         var mod = Mod(s);
         // Without the app the static picture is all there is.
         Assert.Contains(PanelMarkup.Marker + "<color value=FFFFFFFF><img src=/material/ui/ets2u_disp/static.mat", Entry(mod, BusDisplay.GamePath));
-        Assert.DoesNotContain("bus_panel_grid", Entry(mod, PanelMarkup.PanelWindowPath));
         Assert.NotNull(mod.GetEntry("material/ui/ets2u_disp/static.dds"));
-        Assert.NotNull(mod.GetEntry("material/ui/ets2u_disp/p0.mat"));
-        Assert.Contains("mag_filter : nearest", Entry(mod, "material/ui/ets2u_disp/p0.mat"));
-
-        // Plain pixels keep the game's grid.
-        // Each part has its own look: the grid stays only when none of them uses LED dots.
-        s.StaticStyle.Look = SignLook.Plain;
-        Assert.NotNull(Mod(s).GetEntry(PanelMarkup.PanelWindowPath));
-        s.NextStopLook = TextLook.GameFont;
-        s.OverrideStyle.Look = SignLook.Plain;
-        Assert.Null(Mod(s).GetEntry(PanelMarkup.PanelWindowPath));
-        Assert.True(BusDisplay.SameStyle(s.OverrideStyle, s.OverrideStyle.Clone()));
-        Assert.False(BusDisplay.SameStyle(s.OverrideStyle, new SignStyle()));
+        // No LED dots on the game's display: its own grid stays, and override pictures are the LED signs' only.
+        Assert.Null(mod.GetEntry(PanelMarkup.PanelWindowPath));
+        Assert.Equal(SignLook.Plain, BusDisplay.StaticPictureStyle(s.StaticStyle).Look);
+        Assert.Null(mod.GetEntry("material/ui/ets2u_disp/p0.mat"));
 
         // Nicknames: needed, and one per picture.
         BusDisplay.Check(s);
@@ -143,8 +135,6 @@ public class DisplayPictureTests
         Assert.Throws<InvalidOperationException>(() => BusDisplay.Check(s));
         s.Presets[1].Name = " ";
         Assert.Throws<InvalidOperationException>(() => BusDisplay.Check(s));
-        // Text alone keeps it too, even with LED dots.
-        Assert.Null(Mod(new BusDisplaySettings { Enabled = true, Trip = TripMode.GameEnglish }).GetEntry(PanelMarkup.PanelWindowPath));
     }
 
     [Fact]
@@ -187,12 +177,12 @@ public class DisplayPictureTests
         s.RouteSide = RouteSide.Right;
         Assert.Contains("<nowrap>To %0  E23</nowrap>", Entry(Mod(s), BusDisplay.GamePath));
 
-        // Live modes start as the game's own display.
-        foreach (var mode in new[] { TripMode.Off, TripMode.GameDefault, TripMode.GameEnglish, TripMode.NextStop })
+        // Without a static display, off and the game's own display are the game's own markup: no app needed.
+        foreach (var mode in new[] { TripMode.Off, TripMode.GameDefault })
         {
             var live = new BusDisplaySettings { Enabled = true, Trip = mode };
             Assert.Contains(PanelMarkup.Marker + Stock, Entry(Mod(live), BusDisplay.GamePath));
-            Assert.Equal(mode is TripMode.GameEnglish or TripMode.NextStop, BusDisplay.TripNeedsApp(live));
+            Assert.False(BusDisplay.TripNeedsApp(live));
         }
         Assert.Equal(Template, Entry(Mod(new BusDisplaySettings { Trip = TripMode.NextStop }), BusDisplay.GamePath)); // off: the game's file
     }
@@ -208,48 +198,49 @@ public class DisplayPictureTests
     }
 
     [Fact]
-    public void BuiltInCopiesOnlyWhenTheRunningGameHasThem()
-    {
-        var at = new DateTime(2026, 11, 28, 12, 0, 0, DateTimeKind.Utc);
-        var s = new BusDisplaySettings { Presets = [new() { Name = "a", Path = "C:/p/a.png" }, new() { Name = "b", Path = "C:/p/b.png" }] };
-        Assert.Equal(-1, BusDisplay.BuiltIndex(s, "C:/p/b.png", s.OverrideStyle, null)); // never built
-        s.Built = BusDisplay.BuiltNow(s, at);
-
-        Assert.Equal(1, BusDisplay.BuiltIndex(s, "C:/p/b.png", s.OverrideStyle, at.AddMinutes(1)));
-        Assert.Equal(1, BusDisplay.BuiltIndex(s, "C:/p/b.png", s.OverrideStyle, null));
-        Assert.Equal(-1, BusDisplay.BuiltIndex(s, "C:/p/b.png", s.OverrideStyle, at.AddMinutes(-1))); // the game has the older mod
-        Assert.Equal(-1, BusDisplay.BuiltIndex(s, "C:/p/b.png", new SignStyle { Look = SignLook.Plain }, null)); // drawn another way
-        // The gallery saved ahead of the mod doesn't move what's built in.
-        s.Presets.RemoveAt(0);
-        Assert.Equal(1, BusDisplay.BuiltIndex(s, "C:/p/b.png", s.OverrideStyle, null));
-        Assert.Equal(-1, BusDisplay.BuiltIndex(s, "C:/p/new.png", s.OverrideStyle, null));
-    }
-
-    [Fact]
-    public void TripTextsComeInTheGamesFontOrAsLedDots()
+    public void TheGamesDisplayTripTextIsBakedIn()
     {
         var job = new JobPlaces("Venedig", "venezia", null, null);
         var s = new BusDisplaySettings { Enabled = true, Trip = TripMode.CustomText, Route = "E23", Text = "To {destination}" };
         // The game's font: baked in, the game fills in the destination; no app, no grid change.
         Assert.False(BusDisplay.TripNeedsApp(s));
-        Assert.Equal("armed", DisplayDirector.Plan(s, job, null, _ => null, "static", "armed", Stock).Content);
+        Assert.Equal("armed", DisplayDirector.Plan(s, job, "static", "armed", Stock).Content);
         Assert.Null(Mod(s).GetEntry(PanelMarkup.PanelWindowPath));
+    }
 
-        // LED dots: the app draws the text with the destination as the game names it, over the whole display.
-        s.CustomLook = TextLook.LedDots;
-        Assert.True(BusDisplay.TripNeedsApp(s));
-        Assert.Equal(("E23  To Venedig", null), DisplayDirector.Plan(s, job, null, _ => null, "static", "armed", Stock).Rows);
-        Assert.DoesNotContain("bus_panel_grid", Entry(Mod(s), PanelMarkup.PanelWindowPath));
-        s.RouteKind = RouteKind.Random;
-        Assert.Equal(("E23  To Venedig".Replace("E23", "481"), null), DisplayDirector.Plan(s, job, null, _ => null, "static", "armed", Stock, "481").Rows);
+    [Fact]
+    public void LedSignTextsHaveTheirOwnRouteAndText()
+    {
+        var s = new BusDisplaySettings
+        {
+            Trip = TripMode.CustomText, Route = "E23", Text = "Game {destination}",
+            SignText = "To {destination}", SignRoute = "X42", SignRouteSide = RouteSide.Right,
+        };
+        Assert.Equal("To Venice  X42", BusDisplay.SignTripText(s, BusDisplay.SignRouteFor(s, "481"), "Venice"));
+        s.SignRouteKind = RouteKind.Random;
+        Assert.Equal("To Venice  481", BusDisplay.SignTripText(s, BusDisplay.SignRouteFor(s, "481"), "Venice"));
+        // Without a trip: the destination is left out.
+        Assert.Equal("To  481", BusDisplay.SignTripText(s, "481", ""));
+        // The game's display keeps its own.
+        Assert.Equal("E23  Game Venice", BusDisplay.TripText(s, BusDisplay.RouteFor(s), "Venice"));
 
-        // Next stop in the game's font keeps the game's grid; its letters follow the size.
-        var rows = new BusDisplaySettings { Enabled = true, Trip = TripMode.NextStop, NextStopLook = TextLook.GameFont };
-        Assert.Null(Mod(rows).GetEntry(PanelMarkup.PanelWindowPath));
-        Assert.Contains("xscale=1.3 yscale=1.45", DisplayDirector.TextRows("Venice", "Next Stop: Verona", size: 0.5));
-        Assert.Contains("xscale=3.4 yscale=3.7", DisplayDirector.TextRows("Venice", null));
-        // Text as LEDs is always LED dots, whatever the look was.
-        Assert.Equal(SignLook.LedDots, BusDisplay.RowStyle(new SignStyle { Look = SignLook.Plain }).Look);
+        // Pictures go to the signs of their own size only; each size has its own static display.
+        Assert.Equal(0, BusDisplay.SignSlotFor(128, 32));
+        Assert.Equal(2, BusDisplay.SignSlotFor(160, 24));
+        Assert.Equal(-1, BusDisplay.SignSlotFor(160, 32));
+        Assert.Equal("128 × 32, 144 × 19 or 160 × 24", BusDisplay.SignSizesText);
+        s.SignStaticFor(2).Kind = StaticDisplay.Text;
+        Assert.Equal(3, s.SignStatics.Count);
+        Assert.Equal(StaticDisplay.None, s.SignStaticFor(0).Kind);
+
+        // The LED signs alone make the mod, without touching the game's display.
+        var signs = new BusDisplaySettings { ModelSigns = true };
+        Assert.True(BusDisplay.Wanted(signs));
+        Assert.False(BusDisplay.UsesLiveSlot(signs));
+        var mod = Mod(signs);
+        Assert.Equal(Template, Entry(mod, BusDisplay.GamePath));
+        Assert.NotNull(mod.GetEntry("vehicle/bus/ets2u_signs/led_160x24.dds"));
+        Assert.Equal(0xFFFAB003u, BusDisplay.Argb(DisplayColor.Amber));
     }
 
     [Fact]
@@ -345,19 +336,6 @@ public class DisplayPictureTests
     }
 
     [Fact]
-    public void NextStopRowsFillTheWholeDisplay()
-    {
-        var rows = BusDisplay.RowStyle(new SignStyle { KeepShape = true });
-        Assert.False(rows.KeepShape);
-        Assert.Equal((160, 27), (rows.Width, rows.Height));
-        Assert.Equal("FFCC00", rows.LedColor);
-        var texture = SignRender.Render(new SignBitmap(rows.Width, rows.Height), rows);
-        // LED dots at pitch 3: the texture is the sign itself, no black sides added.
-        Assert.Equal((160 * SignRender.Pitch + 1, 27 * SignRender.Pitch + 1), (texture.Width, texture.Height));
-        Assert.Equal((128, 32), (BusDisplay.RowStyle(new SignStyle { Width = 128, Height = 32 }).Width, 32));
-    }
-
-    [Fact]
     public void JobPlacesForCoachAndTruckJobs()
     {
         var coach = JobPlaces.From(new Dictionary<string, string>
@@ -377,31 +355,20 @@ public class DisplayPictureTests
     }
 
     [Fact]
-    public void PlanFollowsTheTripModeUnderTheOverride()
+    public void PlanFollowsTheTripMode()
     {
         const string stock = "<nowrap>%0</nowrap>";
         var job = new JobPlaces("Venedig", "venezia", "Verona", "verona");
-        string? English(string id) => id switch { "venezia" => "Venice", "verona" => "Verona", _ => null };
-        DisplayPlan Plan(TripMode mode, JobPlaces? j, string? sent = null) =>
-            DisplayDirector.Plan(new BusDisplaySettings { Enabled = true, Trip = mode }, j, sent, English, "static", "armed", stock);
+        DisplayPlan Plan(TripMode mode, JobPlaces? j) =>
+            DisplayDirector.Plan(new BusDisplaySettings { Enabled = true, Trip = mode }, j, "static", "armed", stock);
 
-        // The override beats everything, with or without a trip.
-        Assert.Equal("X", Plan(TripMode.NextStop, job, sent: "X").Content);
-        Assert.Equal("X", Plan(TripMode.Off, null, sent: "X").Content);
         // Without a trip the slot holds the armed trip display.
-        Assert.Equal("armed", Plan(TripMode.GameEnglish, null).Content);
-
+        Assert.Equal("armed", Plan(TripMode.GameDefault, null).Content);
         Assert.Equal("static", Plan(TripMode.Off, job).Content);
         Assert.Equal("<nowrap>%0</nowrap>", Plan(TripMode.GameDefault, job).Content);
-        Assert.Equal("<nowrap>Venice</nowrap>", Plan(TripMode.GameEnglish, job).Content);
         Assert.Equal("armed", Plan(TripMode.CustomText, job).Content);
-
-        // Two English rows; one row when the next stop is the destination.
-        Assert.Equal(("Venice", "Next Stop: Verona"), Plan(TripMode.NextStop, job).Rows);
-        Assert.Equal(("Venice", null), Plan(TripMode.NextStop, job with { Next = null, NextId = null }).Rows);
-        Assert.Equal(("Venice", null), Plan(TripMode.NextStop, job with { Next = "Venedig", NextId = "venezia" }).Rows);
-        Assert.Equal(("Graz", null), Plan(TripMode.NextStop, new JobPlaces("Graz", null, "Graz", null)).Rows);
-        Assert.Contains("<br>", DisplayDirector.TextRows("Berlin", "Next Stop: Stuttgart"));
+        // Modes no longer offered show the game's own display.
+        Assert.Equal("<nowrap>%0</nowrap>", Plan(TripMode.NextStop, job).Content);
     }
 
     [Fact]
@@ -434,5 +401,75 @@ public class DisplayPictureTests
         Assert.Equal("berlin", BusDisplay.DestinationId("Berlin.BMP"));
         Assert.Null(BusDisplay.DestinationId("notes.txt"));
         Assert.Null(BusDisplay.DestinationId("bad name.png"));
+    }
+    [Fact]
+    public void ModelSignsAddThreeLedSignsToEveryCoach()
+    {
+        var off = Mod(new BusDisplaySettings { Enabled = true });
+        Assert.DoesNotContain(off.Entries, e => e.FullName.Contains("ets2u_signs"));
+
+        var mod = Mod(new BusDisplaySettings { Enabled = true, ModelSigns = true });
+        foreach (var coach in new[] { "volvo.9700_23", "man.lions_24", "scania.touring_23" })
+        foreach (var size in ModelSigns.Sizes)
+        {
+            var def = Entry(mod, $"def/vehicle/bus/{coach}/accessory/bus_panel/ets2u_{size.Tag}.sii");
+            Assert.Contains($"accessory_addon_bus_panel_data : e2u{size.Tag}.{coach}.bus_panel", def);
+            Assert.Contains("price: 1600", def);
+            if (coach == "volvo.9700_23") Assert.DoesNotContain("interior_model", def); // its sign sits in a closed box
+            else Assert.Contains("interior_model: \"/vehicle/bus/ets2u_signs/", def);
+            Assert.Contains("exterior_model: \"/vehicle/bus/ets2u_signs/", def);
+        }
+
+        // The 128x32 model, as the game's sign models are laid out: two pieces, the second one round LED (9 vertices) per pixel.
+        var pmg = Bytes(mod, "vehicle/bus/ets2u_signs/volvo_128x32.pmg");
+        Assert.Equal(new byte[] { 0x15, (byte)'g', (byte)'m', (byte)'P' }, pmg[..4]);
+        Assert.Equal(2, BitConverter.ToInt32(pmg, 4));
+        var leds = 0x88 + 100;
+        Assert.Equal(128 * 32 * 9, BitConverter.ToInt32(pmg, leds + 4));
+        Assert.Equal(1, BitConverter.ToInt32(pmg, leds + 16)); // material 1: the LEDs
+        var indexEnd = BitConverter.ToInt32(pmg, 0x48 + 8 * 4) + BitConverter.ToInt32(pmg, 0x48 + 9 * 4);
+        Assert.Equal(pmg.Length, indexEnd);
+        Assert.Contains("/vehicle/bus/ets2u_signs/led_128x32.mat", Encoding.ASCII.GetString(Bytes(mod, "vehicle/bus/ets2u_signs/volvo_128x32.pmd")));
+
+        // The texture: one texel per LED and the marker row, 128 x 33.
+        var dds = Bytes(mod, "vehicle/bus/ets2u_signs/led_128x32.dds");
+        Assert.Equal(33, BitConverter.ToInt32(dds, 12));
+        Assert.Equal(128, BitConverter.ToInt32(dds, 16));
+        Assert.Contains("eut2.unlit.tex.rfx", Entry(mod, "vehicle/bus/ets2u_signs/led_128x32.mat"));
+    }
+
+    static byte[] Bytes(ZipArchive mod, string path)
+    {
+        using var stream = new MemoryStream();
+        mod.GetEntry(path)!.Open().CopyTo(stream);
+        return stream.ToArray();
+    }
+    [Fact]
+    public void LedFontDrawsDotLetteringThatFitsEverySign()
+    {
+        static int Lit(bool[,] g) => g.Cast<bool>().Count(b => b);
+        static (int Top, int Bottom) Rows(bool[,] g)
+        {
+            var used = Enumerable.Range(0, g.GetLength(0)).Where(y => Enumerable.Range(0, g.GetLength(1)).Any(x => g[y, x])).ToList();
+            return (used.First(), used.Last());
+        }
+        foreach (var size in ModelSigns.Sizes)
+        {
+            var one = LedFont.Render("Venice", null, size.W, size.H);
+            Assert.Equal((size.H, size.W), (one.GetLength(0), one.GetLength(1)));
+            Assert.True(Lit(one) > 30);
+            var two = LedFont.Render("Venice", "Next Stop: Verona", size.W, size.H);
+            Assert.True(Lit(two) > Lit(LedFont.Render("Venice", null, size.W, 1)));
+            // Both rows on the sign: lit dots from near the top to near the bottom.
+            var (top, bottom) = Rows(two);
+            Assert.True(bottom - top >= size.H - 4, $"{size.Tag}: rows {top}-{bottom}");
+        }
+        // One row on a 128 x 32 sign: three times the 5 x 7 font (capitals 21 dots tall).
+        var (t, b) = Rows(LedFont.Render("VENICE", null, 128, 32));
+        Assert.Equal(21, b - t + 1);
+        // Accents are built from the letter and its mark; characters it doesn't have need the app's fallback.
+        Assert.True(LedFont.Has("é") && LedFont.Has("Ł") && LedFont.Has("ç") && LedFont.Has("Ö"));
+        Assert.NotEqual(Lit(LedFont.Render("e", null, 20, 12)), Lit(LedFont.Render("é", null, 20, 12)));
+        Assert.False(LedFont.Has("杉"));
     }
 }

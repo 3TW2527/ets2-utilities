@@ -455,7 +455,8 @@ public partial class MainWindow : Window
     void InstallPlugin_Click(object sender, RoutedEventArgs e) => Run(() =>
     {
         PluginInstaller.Install(_app.Paths.InstallDir ?? throw new InvalidOperationException("ETS2 wasn't found."), _app.Writer);
-        return "Plugin installed (speed overlay and driving alerts). Start ETS2 and accept the SDK plugins notice.";
+        if (BusTripBox?.ItemsSource is not null) ShowBusParts();
+        return "Plugin installed (speed overlay, driving alerts and the LED signs). Start ETS2 and accept the SDK plugins notice.";
     });
 
     void RemovePlugin_Click(object sender, RoutedEventArgs e) => Run(() =>

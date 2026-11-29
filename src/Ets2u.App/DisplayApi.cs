@@ -10,12 +10,12 @@ using Ets2u.Core.Features;
 namespace Ets2u.App;
 
 /// <summary>
-/// A small HTTP server on 127.0.0.1 only, so other programs on this PC can drive the destination
-/// display. Off unless turned on. Requests:
+/// A small HTTP server on 127.0.0.1 only, so other programs on this PC can drive the LED signs
+/// (<see cref="ModelSigns"/>). Off unless turned on. Requests:
 /// <list type="bullet">
-/// <item><c>GET /status</c>: JSON with the live state and the size hint.</item>
+/// <item><c>GET /status</c>: JSON with the signs' state and their sizes.</item>
 /// <item><c>POST /display/image</c>: an override picture; body = a PNG, JPG, BMP or GIF. Optional query: <c>led=FFCC00</c>
-/// (one LED colour), <c>look=dots|plain</c>, <c>fit=fit|fill|stretch</c>, <c>size=160x24</c>.</item>
+/// (one LED colour), <c>fit=fit|fill|stretch</c>. Each sign draws it at its own size.</item>
 /// <item><c>POST /display/text</c>: body = the text (UTF-8); a second line becomes the smaller row.</item>
 /// <item><c>POST /display/preset/{name}</c>: a gallery picture.</item>
 /// <item><c>DELETE /display</c>: wash the override off.</item>
@@ -89,7 +89,7 @@ public sealed class DisplayApi : IDisposable
         switch (method, path)
         {
             case ("GET", "/status"):
-                return (200, Json(new { ok = true, live = _live.Status, maxLeds = $"{SignRender.MaxDots.Width}x{SignRender.MaxDots.Height}" }));
+                return (200, Json(new { ok = true, signs = _live.SignStatus, sizes = ModelSigns.Sizes.Select(s => s.Tag).ToArray() }));
             case ("POST", "/display/image"):
             {
                 if (body.Length == 0) throw new FormatException("Send the picture as the request body.");
@@ -97,11 +97,8 @@ public sealed class DisplayApi : IDisposable
                 var picture = System.Windows.Application.Current.Dispatcher.Invoke(() => DisplayPictures.Decode(new MemoryStream(body)));
                 var style = _settings().OverrideStyle.Clone();
                 if (query.TryGetValue("led", out var led)) style.LedColor = led;
-                if (query.TryGetValue("look", out var look)) style.Look = look == "plain" ? SignLook.Plain : SignLook.LedDots;
                 if (query.TryGetValue("fit", out var fit)) style.Fit = Enum.Parse<SignFit>(fit, ignoreCase: true);
-                if (query.TryGetValue("size", out var size)) (style.Width, style.Height) = PanelMarkup.ParseSize(size);
-                _live.ShowPicture(picture, style);
-                return (200, Json(new { ok = true, hint = SignRender.SizeHint(picture, style) }));
+                return (200, Json(new { ok = true, said = _live.ShowPicture(picture, style) }));
             }
             case ("POST", "/display/text"):
             {

@@ -73,6 +73,74 @@ public static class DisplayPictures
         return source;
     }
 
+    /// <summary>An unlit LED on the LED signs: dark grey, so the dots show.</summary>
+    public const uint SignUnlit = 0xFF1C1C1C;
+
+    /// <summary>
+    /// What an LED sign of <paramref name="w"/> × <paramref name="h"/> shows, one colour per LED: one or two
+    /// rows of text lit in <paramref name="colour"/>, or a picture (in memory or a file) fitted as its style
+    /// says, or all LEDs off. Dark pixels become unlit LEDs. Must run on a WPF (STA) thread.
+    /// </summary>
+    public static SignBitmap SignDots(SignBitmap? picture, string? path, SignStyle? style, string? top, string? bottom, uint colour, int w, int h)
+    {
+        if (top is not null)
+        {
+            LedFont.Fallback ??= FallbackGlyph;
+            var lit = LedFont.Render(top, bottom, w, h);
+            return new SignBitmap(w, h, (x, y) => lit[y, x] ? colour : SignUnlit);
+        }
+        if (picture is null && path is null) return new SignBitmap(w, h, SignUnlit);
+        picture ??= Load(path!);
+        var s = (style ?? new SignStyle()).Clone();
+        (s.Width, s.Height) = (w, h);
+        var fitted = SignRender.ToDots(picture, s);
+        var mono = SignRender.ParseColor(s.LedColor);
+        return new SignBitmap(w, h, (x, y) =>
+        {
+            var p = fitted[x, y];
+            if (mono is { } m) return LedDots.IsLit(p, false) ? m : SignUnlit;
+            return Math.Max(Math.Max(p >> 16 & 0xFF, p >> 8 & 0xFF), p & 0xFF) < 0x1C ? SignUnlit : 0xFF000000 | p;
+        });
+    }
+
+    /// <summary>
+    /// A character the LED font doesn't have (Chinese, say), drawn in a system font to fill the font's
+    /// rows 0 to 8 at <paramref name="scale"/>: lit or not, no smoothing. Must run on a WPF (STA) thread.
+    /// </summary>
+    public static bool[,]? FallbackGlyph(string text, int scale)
+    {
+        var h = 9 * scale;
+        var face = new Typeface(new FontFamily("Microsoft JhengHei, Microsoft YaHei, Yu Gothic, Malgun Gothic, Segoe UI, Arial"),
+            FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
+        var formatted = new FormattedText(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, face, h, Brushes.White, 1.0);
+        var geometry = formatted.BuildGeometry(new Point(0, 0));
+        var bounds = geometry.Bounds;
+        if (bounds.IsEmpty || bounds.Width < 0.5) return null;
+        var fit = Math.Min(1, h / bounds.Height);
+        var w = Math.Max(1, (int)Math.Ceiling(bounds.Width * fit));
+        var visual = new DrawingVisual();
+        RenderOptions.SetEdgeMode(visual, EdgeMode.Aliased);
+        using (var dc = visual.RenderOpen())
+        {
+            dc.DrawRectangle(Brushes.Black, null, new Rect(0, 0, w, h));
+            dc.PushTransform(new TranslateTransform((w - bounds.Width * fit) / 2, (h - bounds.Height * fit) / 2));
+            dc.PushTransform(new ScaleTransform(fit, fit));
+            dc.PushTransform(new TranslateTransform(-bounds.X, -bounds.Y));
+            dc.DrawGeometry(Brushes.White, null, geometry);
+        }
+        var target = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);
+        target.Render(visual);
+        var pixels = FromSource(target);
+        var dots = new bool[h, w];
+        for (var y = 0; y < h; y++)
+        for (var x = 0; x < w; x++)
+            dots[y, x] = (pixels[x, y] >> 8 & 0xFF) > 110;
+        return dots;
+    }
+
+    /// <summary>An LED sign as it looks, round dots and all, for previews.</summary>
+    public static SignBitmap SignLooks(SignBitmap dots) => LedDots.Render(dots, 4, 4, colour: true);
+
     /// <summary>
     /// Text as one pixel per LED: the destination large and bold on top, the next stop smaller
     /// below (or the destination alone, filling the sign). White on black, lit/unlit only, for

@@ -55,7 +55,7 @@ public partial class MainWindow
             [EarningsTab] = (s.IncomeMultiplier != 1 || s.XpMultiplier != 1, false),
             [CoachTab] = (s.CoachLimits is not null || s.CoachIgnored != default || s.CoachFullSatisfaction, false),
             [HudTab] = (s.MapPositionEnabled, false),
-            [BusDisplayTab] = (s.BusDisplay.Enabled, false),
+            [BusDisplayTab] = (BusDisplay.Wanted(s.BusDisplay), false),
             [LiveryTab] = (s.LiveryPack.Enabled, false),
             [OptionalTab] = (s.OptionalMods.Mods.Any(m => m.Source.Included), false),
             [OverlayTab] = (s.SpeedOverlay, true),

@@ -12,13 +12,21 @@ namespace Ets2u.Core.Features;
 public enum DisplayColor { Amber, Orange, Yellow, White, Green }
 
 /// <summary>
-/// What the coach's front destination display shows. Three layers, each over the one before:
-/// the static display (the fallback, baked into the mod), the display during a trip, and an
-/// override picture sent from the app or another program until it's washed off.
+/// What the coaches' destination displays show. The static display (the fallback) is shared. During a
+/// trip, the game's own display and the LED signs (<see cref="ModelSigns"/>) are set apart: the game's
+/// display can only be changed through its template (off, its own, or your text with a route number);
+/// the LED signs are drawn by the app at any moment, so they also take two rows and override pictures.
 /// </summary>
 public sealed class BusDisplaySettings
 {
+    /// <summary>Changes the game's own destination display (the "standard destination display" upgrade).</summary>
     public bool Enabled { get; set; }
+
+    /// <summary>
+    /// Adds LED signs at real sign sizes (128×32, 144×19, 160×24) to the coaches' upgrade shop, drawn
+    /// live by the app (<see cref="Display.ModelSigns"/>).
+    /// </summary>
+    public bool ModelSigns { get; set; }
 
     // ---------- static: the fallback ----------
 
@@ -39,9 +47,9 @@ public sealed class BusDisplaySettings
     /// <summary>How the static picture becomes the sign.</summary>
     public SignStyle StaticStyle { get; set; } = new();
 
-    // ---------- during a trip ----------
+    // ---------- the game's display during a trip ----------
 
-    /// <summary>What the display shows during a trip (a job), over the static display.</summary>
+    /// <summary>What the game's display shows during a trip (a job), over the static display.</summary>
     public TripMode Trip { get; set; } = TripMode.CustomText;
 
     /// <summary>Custom text: the route number when <see cref="RouteKind"/> is Fixed, e.g. "X42". Optional.</summary>
@@ -56,52 +64,64 @@ public sealed class BusDisplaySettings
     /// <summary>Custom text: {destination} is replaced by the game's own destination.</summary>
     public string Text { get; set; } = BusDisplay.DestinationToken;
 
-    /// <summary>Custom text: the game's font (baked in), or drawn as LED dots during a trip (live).</summary>
-    public TextLook CustomLook { get; set; } = TextLook.GameFont;
-
     /// <summary>Custom text in the game's font: the colour.</summary>
     public DisplayColor Color { get; set; } = DisplayColor.Amber;
 
     /// <summary>Custom text in the game's font: 1 = the game's letter size; smaller fits longer text.</summary>
     public double Size { get; set; } = 1;
 
-    /// <summary>Custom text as LED dots: how it becomes the sign (it fills the display).</summary>
-    public SignStyle CustomStyle { get; set; } = new();
-
-    /// <summary>Next stop: the label before the second row's stop.</summary>
-    public string NextStopLabel { get; set; } = "Next Stop:";
-
-    /// <summary>Next stop: drawn as LED dots, or in the game's font.</summary>
-    public TextLook NextStopLook { get; set; } = TextLook.LedDots;
-
-    /// <summary>Next stop in the game's font: the colour.</summary>
-    public DisplayColor NextStopColor { get; set; } = DisplayColor.Amber;
-
-    /// <summary>Next stop in the game's font: 1 = the usual letter size.</summary>
-    public double NextStopSize { get; set; } = 1;
-
-    /// <summary>Next stop as LED dots: how the rows become the sign (they always fill the display).</summary>
-    public SignStyle NextStopStyle { get; set; } = new();
-
-    // ---------- override ----------
-
-    /// <summary>The override pictures, each with a nickname: built into the mod, to put on the display at any time.</summary>
-    public List<DisplayPreset> Presets { get; set; } = [];
-
-    /// <summary>How override pictures become the sign.</summary>
-    public SignStyle OverrideStyle { get; set; } = new();
+    // ---------- the LED signs' static displays (live, no Apply) ----------
 
     /// <summary>
-    /// What the mod file on disk carries, set when the app writes it. The gallery and its look are
-    /// saved as you edit them, so they can be ahead of the mod until the next Apply.
+    /// Each LED sign size's own static display, in the order of <see cref="Display.ModelSigns.Sizes"/>:
+    /// a 128 × 32 picture doesn't suit a 160 × 24 sign.
     /// </summary>
-    public BuiltOverrides? Built { get; set; }
+    public List<SignStatic> SignStatics { get; set; } = [];
+
+    /// <summary>The static display of the LED sign size at <paramref name="slot"/> (an empty one if never set).</summary>
+    public SignStatic SignStaticFor(int slot)
+    {
+        while (SignStatics.Count <= slot) SignStatics.Add(new SignStatic());
+        return SignStatics[slot];
+    }
+
+    // ---------- the LED signs during a trip (live, no Apply) ----------
+
+    /// <summary>What the LED signs show during a trip, over the static display.</summary>
+    public SignTripMode SignTrip { get; set; } = SignTripMode.Destination;
+
+    /// <summary>My text: {destination} is replaced by the trip's destination.</summary>
+    public string SignText { get; set; } = BusDisplay.DestinationToken;
+
+    /// <summary>My text: a fixed route number (empty for none) when <see cref="SignRouteKind"/> is Fixed.</summary>
+    public string SignRoute { get; set; } = "";
+
+    public RouteKind SignRouteKind { get; set; } = RouteKind.Fixed;
+
+    public RouteSide SignRouteSide { get; set; } = RouteSide.Left;
+
+    /// <summary>Two rows: the label before the next stop.</summary>
+    public string NextStopLabel { get; set; } = "Next Stop:";
+
+    /// <summary>The LED colour of the signs' text during a trip.</summary>
+    public DisplayColor SignColor { get; set; } = DisplayColor.Amber;
+
+    // ---------- LED signs: override pictures ----------
+
+    /// <summary>
+    /// The override pictures, each with a nickname, to put on the LED signs at any time. Each goes to the
+    /// signs of its own size, pixel for pixel.
+    /// </summary>
+    public List<DisplayPreset> Presets { get; set; } = [];
+
+    /// <summary>How override pictures light the signs: one LED colour, or empty for the picture's own colours.</summary>
+    public SignStyle OverrideStyle { get; set; } = new();
 
     // Destination pictures are on hold: no pictures are planned for now.
     // /// <summary>Show a picture from the destination library when the trip goes to that city.</summary>
     // public bool DestinationPictures { get; set; }
 
-    /// <summary>Let other programs on this PC send pictures and text (http://127.0.0.1:port).</summary>
+    /// <summary>Let other programs on this PC send pictures and text to the LED signs (http://127.0.0.1:port).</summary>
     public bool Api { get; set; }
 
     public int ApiPort { get; set; } = 4127;
@@ -116,7 +136,7 @@ public enum StaticDisplay
     Picture,
 }
 
-/// <summary>What the display shows during a trip.</summary>
+/// <summary>What the game's display shows during a trip.</summary>
 public enum TripMode
 {
     /// <summary>Nothing changes: the static display shows during trips too.</summary>
@@ -125,40 +145,59 @@ public enum TripMode
     /// <summary>The game's own display.</summary>
     GameDefault,
 
-    /// <summary>The game's own display, with the destination in English (live).</summary>
+    /// <summary>No longer offered (settings from 0.15 and before): read as <see cref="GameDefault"/>.</summary>
     GameEnglish,
+
+    /// <summary>Your text with {destination} and a route number, in the game's font.</summary>
+    CustomText,
+
+    /// <summary>No longer offered for the game's display (the LED signs have it): read as <see cref="GameDefault"/>.</summary>
+    NextStop,
+}
+
+/// <summary>What the LED signs show during a trip.</summary>
+public enum SignTripMode
+{
+    /// <summary>The static display stays on.</summary>
+    Off,
+
+    /// <summary>The trip's destination.</summary>
+    Destination,
 
     /// <summary>Your text with {destination} and a route number.</summary>
     CustomText,
 
-    /// <summary>Two rows in English, destination and next stop, drawn over the whole display (live).</summary>
+    /// <summary>Two rows: the destination, and the next stop below it (one row on the last leg).</summary>
     NextStop,
 }
 
 public enum RouteKind { Fixed, Random }
 
-/// <summary>How a trip text is drawn: the game's own font, or LED dots like a picture.</summary>
-public enum TextLook { GameFont, LedDots }
-
 public enum RouteSide { Left, Right }
-
-/// <summary>The override pictures as the mod was built with them.</summary>
-public sealed class BuiltOverrides
-{
-    /// <summary>The files, in order: the i-th is built in as <see cref="BusDisplay.PresetName"/>(i).</summary>
-    public List<string> Paths { get; set; } = [];
-
-    public SignStyle Style { get; set; } = new();
-
-    /// <summary>When the mod was written: a game started before that still has the older mod.</summary>
-    public DateTime WrittenUtc { get; set; }
-}
 
 /// <summary>An override picture: its nickname (also its name in the API) and its file.</summary>
 public sealed class DisplayPreset
 {
     public string Name { get; set; } = "";
     public string Path { get; set; } = "";
+
+    /// <summary>The picture's size as the app last read it, e.g. "128 × 32" (shown in the list, not saved).</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string SizeText { get; set; } = "";
+}
+
+/// <summary>One LED sign size's static display: nothing, a text, or a picture of exactly that size.</summary>
+public sealed class SignStatic
+{
+    public StaticDisplay Kind { get; set; } = StaticDisplay.None;
+    public string Text { get; set; } = "";
+    public DisplayColor Color { get; set; } = DisplayColor.Amber;
+    public string PicturePath { get; set; } = "";
+
+    /// <summary>One LED colour for the picture (hex), or empty for its own colours.</summary>
+    public string LedColor { get; set; } = "";
+
+    public SignStatic Clone() => (SignStatic)MemberwiseClone();
 }
 
 /// <summary>
@@ -175,7 +214,8 @@ public sealed class DisplayPreset
 /// all there is. With it, the app rewrites the slot in the game's memory (<see cref="LivePanel"/>):
 /// during a trip it writes the trip display and makes the game redraw, then puts the static display
 /// back, so that's what the game draws when the trip ends (and when you spawn). The game reads UI
-/// files when it starts, so a change to the mod needs a restart.
+/// files when it starts, so a change to the mod needs a restart. The same mod carries the LED signs
+/// (<see cref="Display.ModelSigns"/>), which the app draws without any of that.
 /// </summary>
 public static class BusDisplay
 {
@@ -184,11 +224,7 @@ public static class BusDisplay
     public const string DestinationToken = "{destination}";
     public const int MaxLength = 60;
 
-    /// <summary>
-    /// One folder mod: the template, the panel window, the static and override pictures, and the live
-    /// picture slots the app fills while the game runs (<see cref="LiveFiles"/>), which only a folder
-    /// mod can load.
-    /// </summary>
+    /// <summary>One folder mod: the template, the static picture and the LED signs.</summary>
     public static readonly ModSpec Mod = new(
         "ets2u_busdisplay", "ETS2 Utilities: Destination display", "ui",
         "Generated by ETS2 Utilities. Shows your own text or pictures on the coaches' front destination display.\n" +
@@ -197,6 +233,13 @@ public static class BusDisplay
     /// <summary>The live picture slots' files, inside the mod folder: the app's, not rebuilt or removed by Apply.</summary>
     public static bool IsLiveFile(string pathInMod) =>
         pathInMod.Replace('\\', '/').TrimStart('/').StartsWith($"material/ui/{LiveFiles.Folder}/", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>A display colour as 0xAARRGGBB, for the LED signs.</summary>
+    public static uint Argb(DisplayColor color)
+    {
+        var v = Convert.ToUInt32(ColorValue(color), 16); // AABBGGRR
+        return (v & 0xFF00FF00) | ((v >> 16) & 0xFF) | ((v & 0xFF) << 16);
+    }
 
     /// <summary>LED colours as the game writes them: AABBGGRR. Amber is the game's own.</summary>
     public static string ColorValue(DisplayColor color) => color switch
@@ -209,8 +252,9 @@ public static class BusDisplay
     };
 
     /// <summary>
-    /// The trip modes offered now. English names (2) and next stop (4) are off for this release: they
-    /// need a redraw on every trip, which the game refuses on the first trip of a session.
+    /// The modes offered for the game's display: off, its own, your text with a route number. (English
+    /// names and next stop needed a redraw on every trip, which the game refuses on a session's first;
+    /// the LED signs have next stop instead.)
     /// </summary>
     public static bool Offered(TripMode mode) => mode is not (TripMode.GameEnglish or TripMode.NextStop);
 
@@ -255,6 +299,25 @@ public static class BusDisplay
         s.RouteKind == RouteKind.Random ? random ?? RandomRoute() : s.Route;
 
     public static bool ShowsGameDestination(BusDisplaySettings s) => s.Text.Contains(DestinationToken, StringComparison.Ordinal);
+
+    /// <summary>
+    /// Whether a picture of <paramref name="width"/> × <paramref name="height"/> fits a sign size: LED signs
+    /// show pictures pixel for pixel, so only an exact match, as the slot index, or -1.
+    /// </summary>
+    public static int SignSlotFor(int width, int height) =>
+        Array.FindIndex(Display.ModelSigns.Sizes, s => s.W == width && s.H == height);
+
+    /// <summary>"128 × 32, 144 × 19 or 160 × 24": the sizes a picture for the LED signs can be.</summary>
+    public static string SignSizesText =>
+        string.Join(", ", Display.ModelSigns.Sizes[..^1].Select(s => $"{s.W} × {s.H}")) + $" or {Display.ModelSigns.Sizes[^1].W} × {Display.ModelSigns.Sizes[^1].H}";
+
+    /// <summary>The LED signs' text as it reads during a trip.</summary>
+    public static string SignTripText(BusDisplaySettings s, string route, string destination) =>
+        Regex.Replace(Content(route, s.SignText, s.SignRouteSide).Replace("%0", Clean(destination)), " {3,}", "  ").Trim();
+
+    /// <summary>The LED signs' route number: the fixed one, or <paramref name="random"/>.</summary>
+    public static string SignRouteFor(BusDisplaySettings s, string random) =>
+        s.SignRouteKind == RouteKind.Random ? random : s.SignRoute;
 
     // ---------- what the slot holds ----------
 
@@ -333,55 +396,19 @@ public static class BusDisplay
     static readonly string[] PictureExtensions = [".png", ".bmp", ".jpg", ".jpeg", ".gif"];
 
     /// <summary>
-    /// The mod ships a live slot whenever it's on: the app can then draw the trip display and
-    /// override pictures. Without the app the slot shows <see cref="NoTripContent"/>, as a baked
-    /// template would.
+    /// The mod ships a live slot whenever the game's display is changed: the app can then switch
+    /// between the static display and the trip display. Without the app the slot shows
+    /// <see cref="NoTripContent"/>, as a baked template would.
     /// </summary>
     public static bool UsesLiveSlot(BusDisplaySettings s) => s.Enabled;
 
     /// <summary>Whether the trip display needs the app (it differs from the static display, or depends on the trip).</summary>
     public static bool TripNeedsApp(BusDisplaySettings s) =>
-        s.Enabled && (s.Trip is TripMode.GameEnglish or TripMode.NextStop ||
-                      s.Trip == TripMode.CustomText && (s.RouteKind == RouteKind.Random || s.CustomLook == TextLook.LedDots) ||
+        s.Enabled && (s.Trip == TripMode.CustomText && s.RouteKind == RouteKind.Random ||
                       s.Trip != TripMode.Off && s.Static != StaticDisplay.None);
 
-    /// <summary>
-    /// The LED-dot look carries its own dots, so the game's LED grid comes off when anything in use
-    /// is drawn as LED dots: the static picture, the next-stop rows, or override pictures.
-    /// </summary>
-    public static bool RemovesGrid(BusDisplaySettings s) =>
-        s.Enabled &&
-        (s.Static == StaticDisplay.Picture && s.StaticStyle.Look == SignLook.LedDots ||
-         s.Trip == TripMode.NextStop && s.NextStopLook == TextLook.LedDots ||
-         s.Trip == TripMode.CustomText && s.CustomLook == TextLook.LedDots ||
-         (s.Presets.Count > 0 || s.Api) && s.OverrideStyle.Look == SignLook.LedDots);
-
-    /// <summary>What the mod carries for the current gallery, as written at <paramref name="writtenUtc"/>.</summary>
-    public static BuiltOverrides BuiltNow(BusDisplaySettings s, DateTime writtenUtc) => new()
-    {
-        Paths = s.Presets.Select(p => p.Path).ToList(),
-        Style = s.OverrideStyle.Clone(),
-        WrittenUtc = writtenUtc,
-    };
-
-    /// <summary>
-    /// The built-in copy of a picture drawn with <paramref name="style"/>, as an index for
-    /// <see cref="PresetName"/>, or -1: not in the mod, drawn another way, or the running game
-    /// (started at <paramref name="gameStartedUtc"/>) loaded an older mod.
-    /// </summary>
-    public static int BuiltIndex(BusDisplaySettings s, string path, SignStyle style, DateTime? gameStartedUtc)
-    {
-        if (s.Built is not { } built || !SameStyle(built.Style, style)) return -1;
-        if (gameStartedUtc is { } started && started < built.WrittenUtc) return -1;
-        return built.Paths.FindIndex(p => string.Equals(p, path, StringComparison.OrdinalIgnoreCase));
-    }
-
-    /// <summary>Whether two styles draw a picture the same way (a built-in picture can then be reused).</summary>
-    public static bool SameStyle(SignStyle a, SignStyle b) =>
-        (a.Width, a.Height, a.Look, a.Fit, a.LedColor, a.KeepShape) == (b.Width, b.Height, b.Look, b.Fit, b.LedColor, b.KeepShape);
-
-    /// <summary>The name a gallery picture gets in the mod.</summary>
-    public static string PresetName(int index) => "p" + index;
+    /// <summary>The mod is wanted: the game's display is changed, or the LED signs are on.</summary>
+    public static bool Wanted(BusDisplaySettings s) => s.Enabled || s.ModelSigns;
 
     /// <summary>"berlin.png" → "berlin"; ids are the game's city tokens (lowercase, digits, _).</summary>
     public static string? DestinationId(string file)
@@ -406,20 +433,12 @@ public static class BusDisplay
     /// <summary>Markup that shows a picture built into the mod.</summary>
     public static string PictureMarkup(string name) => PanelMarkup.FullPanelPicture(DisplayFiles.MatPath(PictureFolder, name));
 
-    /// <summary>
-    /// Text drawn as LED dots (next-stop rows, the custom text) fills the whole display: the panel's
-    /// shape (160 × 27 LEDs unless a size is set), no black sides, always LED dots.
-    /// </summary>
-    public static SignStyle RowStyle(SignStyle style)
+    /// <summary>The game's display shows a picture in plain pixels under its own LED grid: no LED dots there.</summary>
+    public static SignStyle StaticPictureStyle(SignStyle style)
     {
-        var rows = style.Clone();
-        rows.Look = SignLook.LedDots;
-        if (rows.Width <= 0 || rows.Height <= 0)
-            (rows.Width, rows.Height) = (SignRender.MaxDots.Width, (int)Math.Round(SignRender.MaxDots.Width / SignRender.PanelAspect));
-        rows.LedColor = SignRender.ParseColor(style.LedColor) is { } c ? $"{c & 0xFFFFFF:X6}" : "FFCC00";
-        rows.KeepShape = false;
-        rows.Fit = SignFit.Stretch;
-        return rows;
+        var plain = style.Clone();
+        plain.Look = SignLook.Plain;
+        return plain;
     }
 
     static SignBitmap Load(string path, string what)
@@ -429,15 +448,13 @@ public static class BusDisplay
         return load(path);
     }
 
-    /// <summary>Every picture the mod carries, rendered for the display, by name.</summary>
+    /// <summary>Every picture the mod carries for the game's display, rendered for it, by name: the static picture.</summary>
     public static Dictionary<string, SignBitmap> Pictures(BusDisplaySettings s)
     {
         var pictures = new Dictionary<string, SignBitmap>();
         if (!s.Enabled) return pictures;
         if (s.Static == StaticDisplay.Picture)
-            pictures[StaticPictureName] = SignRender.Render(Load(s.StaticPicturePath, "static"), s.StaticStyle);
-        for (var i = 0; i < s.Presets.Count; i++)
-            pictures[PresetName(i)] = SignRender.Render(Load(s.Presets[i].Path, $"\"{s.Presets[i].Name}\""), s.OverrideStyle);
+            pictures[StaticPictureName] = SignRender.Render(Load(s.StaticPicturePath, "static"), StaticPictureStyle(s.StaticStyle));
         // Destination pictures are on hold.
         // if (s.DestinationPictures)
         //     foreach (var (id, file) in DestinationFiles())
@@ -448,7 +465,7 @@ public static class BusDisplay
     /// <summary>The mod packed as one file, for checking what it holds (the app writes <see cref="ModFiles"/> as a folder).</summary>
     public static byte[] BuildMod(IGameFiles game, BusDisplaySettings s) => ScsModBuilder.Build(Mod, ModFiles(game, s));
 
-    /// <summary>The mod's files: the template as a live slot, the panel window without its grid for LED dots, and the pictures.</summary>
+    /// <summary>The mod's files: the template as a live slot, the static picture, and the LED signs.</summary>
     public static Dictionary<string, byte[]> ModFiles(IGameFiles game, BusDisplaySettings s)
     {
         var stock = game.Read(GamePath);
@@ -460,21 +477,19 @@ public static class BusDisplay
             files[GamePath] = doc.ToBytes();
         }
         else files[GamePath] = stock;
-        if (RemovesGrid(s))
-        {
-            var window = Encoding.UTF8.GetString(game.Read(PanelMarkup.PanelWindowPath));
-            files[PanelMarkup.PanelWindowPath] = Encoding.UTF8.GetBytes(PanelMarkup.WithoutGrid(window));
-        }
         foreach (var (name, picture) in Pictures(s))
         foreach (var (path, bytes) in DisplayFiles.Picture(PictureFolder, name, picture, nearest: true))
             files[path] = bytes;
+        if (s.ModelSigns)
+            foreach (var (path, bytes) in Display.ModelSigns.Files())
+                files[path] = bytes;
         return files;
     }
 
     /// <summary>Reports what Apply would fail on, before anything is written.</summary>
     public static void Check(BusDisplaySettings s)
     {
-        if (!s.Enabled) return;
+        if (!Wanted(s)) return;
         switch (s.Static)
         {
             case StaticDisplay.Text when StaticContent(s.StaticText).Length == 0:
@@ -482,7 +497,7 @@ public static class BusDisplay
             case StaticDisplay.Picture when !File.Exists(s.StaticPicturePath):
                 throw new InvalidOperationException("Choose the static picture first.");
         }
-        if (s.Trip == TripMode.CustomText) Content(RouteFor(s), s.Text, s.RouteSide);
+        if (s.Enabled && s.Trip == TripMode.CustomText) Content(RouteFor(s), s.Text, s.RouteSide);
         foreach (var p in s.Presets)
         {
             if (p.Name.Trim().Length == 0) throw new InvalidOperationException($"Give the override picture {p.Path} a nickname.");

@@ -6,13 +6,15 @@ using System.Windows.Controls;
 using Ets2u.Core;
 using Ets2u.Core.Display;
 using Ets2u.Core.Features;
+using Ets2u.Core.Telemetry;
 
 namespace Ets2u.App;
 
 /// <summary>
-/// The coach destination display page. Three layers, each over the one before: the static display
-/// (the fallback, baked into the mod), the display during a trip, and an override picture until
-/// it's washed off. Each part has its own look and its own preview.
+/// The coach destination display page, in three tabs. Static display: one for the game's display
+/// (baked into the mod) and one for each LED sign size (live). During a trip: the game's own display
+/// (off, its own, your text with a route number) and the LED signs (off, the destination, your text,
+/// two rows; live). Override: pictures for the LED signs, each sent to the signs of its own size, and the API.
 /// </summary>
 public partial class MainWindow
 {
@@ -26,13 +28,27 @@ public partial class MainWindow
         public override string ToString() => Label;
     }
 
-    // English names and next stop are off for this release (BusDisplay.Offered).
     static readonly Choice<TripMode>[] TripChoices =
     [
         new(TripMode.Off, "Off (the static display stays on)"),
         new(TripMode.GameDefault, "The game's own display"),
-        new(TripMode.CustomText, "My text, with {destination} and a route number"),
+        new(TripMode.CustomText, "The game's display with a route number (my text, with {destination})"),
     ];
+
+    static readonly Choice<SignTripMode>[] SignTripChoices =
+    [
+        new(SignTripMode.Off, "Off (the static display stays on)"),
+        new(SignTripMode.Destination, "The destination"),
+        new(SignTripMode.CustomText, "My text, with {destination} and a route number"),
+        new(SignTripMode.NextStop, "Two rows: the destination and the next stop"),
+    ];
+
+    static readonly Choice<DisplayColor>[] ColorChoices =
+        Enum.GetValues<DisplayColor>().Select(c => new Choice<DisplayColor>(c, c.ToString())).ToArray();
+
+    SignStaticBox[] SignStaticBoxes => [BusSignStatic0, BusSignStatic1, BusSignStatic2];
+
+    SignPreview[] SignPreviews => [BusSignPreview0, BusSignPreview1, BusSignPreview2];
 
     LiveDisplay? _live;
     DisplayApi? _api;
@@ -46,18 +62,19 @@ public partial class MainWindow
         if (BusTripBox.ItemsSource is null)
         {
             BusTripBox.ItemsSource = TripChoices;
+            BusSignTripBox.ItemsSource = SignTripChoices;
+            BusSignColorBox.ItemsSource = ColorChoices;
             BusPresetList.ItemsSource = _presets;
             BusPresetList.SelectionChanged += (_, _) => UpdateOverridePreview();
             BusStaticLook.Changed += UpdateStaticPreview;
             BusStaticStyle.Changed += UpdateStaticPreview;
             BusTripLook.Changed += UpdateTripPreview;
-            BusRowStyle.Changed += UpdateRowPreview;
-            BusRowLook.Changed += UpdateRowPreview;
-            BusCustomStyle.Changed += UpdateTripPreview;
             BusOverrideStyle.Changed += () => { UpdateOverridePreview(); SaveGallery(); };
+            foreach (var box in SignStaticBoxes) box.Changed += () => { UpdateSignPreview(); SaveLiveSettings(); };
         }
         var d = _app.Settings.BusDisplay;
         BusDisplayBox.IsChecked = d.Enabled;
+        BusModelSignsBox.IsChecked = d.ModelSigns;
 
         BusStaticNone.IsChecked = d.Static == StaticDisplay.None;
         BusStaticText.IsChecked = d.Static == StaticDisplay.Text;
@@ -77,18 +94,21 @@ public partial class MainWindow
         BusTextBox.Text = d.Text;
         BusTripLook.Color = d.Color;
         BusTripLook.LetterSize = d.Size;
-        BusCustomFont.IsChecked = d.CustomLook == TextLook.GameFont;
-        BusCustomLed.IsChecked = d.CustomLook == TextLook.LedDots;
-        BusCustomStyle.Value = d.CustomStyle;
+
+        BusSignTripBox.SelectedItem = SignTripChoices.First(c => c.Value == d.SignTrip);
+        BusSignRouteFixed.IsChecked = d.SignRouteKind == RouteKind.Fixed;
+        BusSignRouteRandom.IsChecked = d.SignRouteKind == RouteKind.Random;
+        BusSignRouteLeft.IsChecked = d.SignRouteSide == RouteSide.Left;
+        BusSignRouteRight.IsChecked = d.SignRouteSide == RouteSide.Right;
+        BusSignRouteBox.Text = d.SignRoute;
+        BusSignTextBox.Text = d.SignText;
         BusNextStopLabel.Text = d.NextStopLabel;
-        BusRowFont.IsChecked = d.NextStopLook == TextLook.GameFont;
-        BusRowLed.IsChecked = d.NextStopLook == TextLook.LedDots;
-        BusRowLook.Color = d.NextStopColor;
-        BusRowLook.LetterSize = d.NextStopSize;
-        BusRowStyle.Value = d.NextStopStyle;
+        BusSignColorBox.SelectedItem = ColorChoices.First(c => c.Value == d.SignColor);
+
+        for (var i = 0; i < SignStaticBoxes.Length; i++) SignStaticBoxes[i].Value = d.SignStaticFor(i).Clone();
 
         _presets.Clear();
-        foreach (var p in d.Presets) _presets.Add(new DisplayPreset { Name = p.Name, Path = p.Path });
+        foreach (var p in d.Presets) _presets.Add(new DisplayPreset { Name = p.Name, Path = p.Path, SizeText = PictureSize(p.Path) });
         BusOverrideStyle.Value = d.OverrideStyle;
         BusApiBox.IsChecked = d.Api;
         BusApiPort.Text = d.ApiPort.ToString();
@@ -109,12 +129,15 @@ public partial class MainWindow
 
     TripMode ReadTrip() => BusTripBox.SelectedItem is Choice<TripMode> c ? c.Value : TripMode.Off;
 
+    SignTripMode ReadSignTrip() => BusSignTripBox.SelectedItem is Choice<SignTripMode> c ? c.Value : SignTripMode.Off;
+
     BusDisplaySettings ReadBusDisplay()
     {
         var old = _app.Settings.BusDisplay;
         return new BusDisplaySettings
         {
             Enabled = BusDisplayBox.IsChecked == true,
+            ModelSigns = BusModelSignsBox.IsChecked == true,
             Static = ReadStatic(),
             StaticText = BusStaticTextBox.Text,
             StaticColor = BusStaticLook.Color,
@@ -126,26 +149,26 @@ public partial class MainWindow
             RouteKind = BusRouteRandom.IsChecked == true ? RouteKind.Random : RouteKind.Fixed,
             RouteSide = BusRouteRight.IsChecked == true ? RouteSide.Right : RouteSide.Left,
             Text = BusTextBox.Text,
-            CustomLook = BusCustomLed.IsChecked == true ? TextLook.LedDots : TextLook.GameFont,
             Color = BusTripLook.Color,
             Size = BusTripLook.LetterSize,
-            CustomStyle = BusCustomStyle.Value,
+            SignTrip = ReadSignTrip(),
+            SignText = BusSignTextBox.Text,
+            SignRoute = BusSignRouteBox.Text,
+            SignRouteKind = BusSignRouteRandom.IsChecked == true ? RouteKind.Random : RouteKind.Fixed,
+            SignRouteSide = BusSignRouteRight.IsChecked == true ? RouteSide.Right : RouteSide.Left,
             NextStopLabel = BusNextStopLabel.Text,
-            NextStopLook = BusRowFont.IsChecked == true ? TextLook.GameFont : TextLook.LedDots,
-            NextStopColor = BusRowLook.Color,
-            NextStopSize = BusRowLook.LetterSize,
-            NextStopStyle = BusRowStyle.Value,
+            SignColor = BusSignColorBox.SelectedItem is Choice<DisplayColor> c ? c.Value : DisplayColor.Amber,
+            SignStatics = SignStaticBoxes.Select(b => b.Value).ToList(),
             Presets = _presets.Select(p => new DisplayPreset { Name = p.Name.Trim(), Path = p.Path }).ToList(),
             OverrideStyle = BusOverrideStyle.Value,
             Api = BusApiBox.IsChecked == true,
             ApiPort = int.TryParse(BusApiPort.Text, out var port) && port is > 1024 and < 65536 ? port : old.ApiPort,
-            Built = old.Built,
         };
     }
 
     static Visibility Show(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
 
-    /// <summary>Shows the parts the static choice and the trip mode use.</summary>
+    /// <summary>Shows the parts the static choice and the two trip modes use.</summary>
     void ShowBusParts()
     {
         if (BusTripBox?.ItemsSource is null) return;
@@ -165,47 +188,79 @@ public partial class MainWindow
                 ? "Nothing changes during a trip. With no static display, that's the game's own display."
                 : "The static display stays on during trips too. Works without the app.",
             TripMode.GameDefault => "The destination as the game shows it, in the game's language." + needsApp,
-            TripMode.GameEnglish => "The game's own display, with the destination in English whatever the game's language. Needs the app running.",
-            TripMode.CustomText => (BusCustomLed.IsChecked == true
-                                       ? "Your text drawn as LED dots during a trip, with {destination} filled in. Needs the app running, and shows from the second trip after starting the game."
-                                       : "Your text in the game's font, baked into the mod (Apply and restart to change it); the game fills in {destination}.") +
+            TripMode.CustomText => "Your text in the game's font, baked into the mod (Apply and restart to change it); the game fills in {destination}." +
                                    (random ? " The random route number needs the app running; it changes for each trip." : "") + needsApp,
-            TripMode.NextStop => "Live, always in English: the destination large on top, the next stop below, over the whole display. " +
-                                 "On the last leg, when the next stop is the destination, it's one row. Needs the app running.",
             _ => "",
         };
-
         BusCustomPanel.Visibility = Show(trip == TripMode.CustomText);
-        BusNextStopPanel.Visibility = Show(trip == TripMode.NextStop);
-        var customLed = BusCustomLed.IsChecked == true;
-        BusCustomFontPanel.Visibility = Show(!customLed);
-        BusCustomLedPanel.Visibility = Show(customLed);
-        var rowLed = BusRowFont.IsChecked != true;
-        BusRowFontPanel.Visibility = Show(!rowLed);
-        BusRowLedPanel.Visibility = Show(rowLed);
         BusRouteBox.IsEnabled = !random;
+
+        var signs = BusModelSignsBox.IsChecked == true;
+        BusPluginRow.Visibility = Show(signs);
+        var install = _app.Paths.InstallDir;
+        var current = PluginInstaller.IsCurrent(install);
+        BusPluginNote.Text = current
+            ? "The LED signs are drawn by the app's plugin (ets2u_telemetry.dll, the same one as the speed overlay and driving alerts): installed and up to date."
+            : PluginInstaller.IsInstalled(install)
+                ? "The LED signs are drawn by the app's plugin (ets2u_telemetry.dll, the same one as the speed overlay and driving alerts): the game has an older copy without them. Install this one (with the game closed)."
+                : "The LED signs are drawn by the app's plugin (ets2u_telemetry.dll, the same one as the speed overlay and driving alerts): not installed yet.";
+        BusInstallPluginButton.Visibility = Show(!current && install is not null && PluginInstaller.FindSource() is not null);
+        BusSignTripPanel.Visibility = BusSignOverridePanel.Visibility = Show(signs);
+        BusSignTripOff.Visibility = BusSignOverrideOff.Visibility = Show(!signs);
+        BusStaticSign0Tab.Visibility = BusStaticSign1Tab.Visibility = BusStaticSign2Tab.Visibility = Show(signs);
+        var signTrip = ReadSignTrip();
+        BusSignCustomPanel.Visibility = Show(signTrip == SignTripMode.CustomText);
+        BusSignRowsPanel.Visibility = Show(signTrip == SignTripMode.NextStop);
+        BusSignColorPanel.Visibility = Show(signTrip != SignTripMode.Off);
+        BusSignRouteBox.IsEnabled = BusSignRouteRandom.IsChecked != true;
 
         UpdateStaticPreview();
         UpdateTripPreview();
-        UpdateRowPreview();
+        UpdateSignPreview();
     }
 
     void BusStatic_Changed(object sender, RoutedEventArgs e) => ShowBusParts();
 
     void BusTrip_Changed(object sender, SelectionChangedEventArgs e) => ShowBusParts();
 
-    void BusTripLook_Changed(object sender, RoutedEventArgs e) => ShowBusParts();
-
     void BusDisplay_Changed(object sender, RoutedEventArgs e)
     {
-        if (sender == BusRouteFixed || sender == BusRouteRandom) ShowBusParts();
+        if (sender == BusRouteFixed || sender == BusRouteRandom || sender == BusModelSignsBox) ShowBusParts();
         else if (sender == BusStaticTextBox) UpdateStaticPreview();
         else UpdateTripPreview();
     }
 
+    // ---------- the LED signs' trip settings: live, saved as you change them ----------
+
+    void BusSignTrip_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        ShowBusParts();
+        SaveLiveSettings();
+    }
+
+    void BusSign_Changed(object sender, RoutedEventArgs e)
+    {
+        ShowBusParts();
+        SaveLiveSettings();
+    }
+
+    void BusSignText_Changed(object sender, TextChangedEventArgs e)
+    {
+        UpdateSignPreview();
+        SaveLiveSettings();
+    }
+
+    void InsertSignDestination_Click(object sender, RoutedEventArgs e)
+    {
+        var at = BusSignTextBox.CaretIndex;
+        BusSignTextBox.Text = BusSignTextBox.Text.Insert(at, BusDisplay.DestinationToken);
+        BusSignTextBox.CaretIndex = at + BusDisplay.DestinationToken.Length;
+        BusSignTextBox.Focus();
+    }
+
     // ---------- previews ----------
 
-    /// <summary>The static text, or the static picture as the display draws it.</summary>
+    /// <summary>The static text, or the static picture as the game's display draws it.</summary>
     void UpdateStaticPreview()
     {
         if (BusTripBox?.ItemsSource is null) return;
@@ -223,12 +278,13 @@ public partial class MainWindow
                 }
                 break;
             case StaticDisplay.Picture:
-                ShowPicturePreview(BusStaticPicturePreview, BusStaticPicturePath.Text, BusStaticStyle.Value, "Choose or paste a picture to see it here.");
+                ShowPicturePreview(BusStaticPicturePreview, BusStaticPicturePath.Text, BusDisplay.StaticPictureStyle(BusStaticStyle.Value),
+                    "Choose or paste a picture to see it here.");
                 break;
         }
     }
 
-    /// <summary>The trip text with a sample destination and route number, in the game's font or as LED dots.</summary>
+    /// <summary>The game's display's trip text with a sample destination and route number.</summary>
     void UpdateTripPreview()
     {
         if (BusTripBox?.ItemsSource is null || ReadTrip() != TripMode.CustomText) return;
@@ -237,57 +293,92 @@ public partial class MainWindow
                         ? "{destination} is the trip's destination (\"Klagenfurt\" here)."
                         : "No {destination}: the text is the same on every trip.") +
                     (d.RouteKind == RouteKind.Random ? " The route number (472 here) changes for each trip." : "");
-        string content;
         try
         {
-            content = BusDisplay.TripText(d, BusDisplay.RouteFor(d, "472"), "Klagenfurt");
+            BusTripTextPreview.Show(BusDisplay.TripText(d, BusDisplay.RouteFor(d, "472"), "Klagenfurt"), d.Color, d.Size,
+                "Roughly as it looks (the game's font differs). " + about);
         }
         catch (FormatException ex)
         {
             BusTripTextPreview.Show("", d.Color, d.Size, "", ex.Message);
-            BusCustomLedPreview.Show(null, "Preview", ex.Message);
-            return;
         }
-        if (d.CustomLook == TextLook.GameFont)
-        {
-            BusTripTextPreview.Show(content, d.Color, d.Size, "Roughly as it looks (the game's font differs). " + about);
-            return;
-        }
-        var style = BusDisplay.RowStyle(d.CustomStyle);
-        BusCustomLedPreview.Show(SignRender.Render(DisplayPictures.TextSign(content, null, style.Width, style.Height), style),
-            "Preview (a sample)", $"On a {style.Width} × {style.Height} LED sign that fills the display. " + about);
     }
 
-    /// <summary>Sample next-stop rows, in the game's font or as LED dots over the whole display.</summary>
-    void UpdateRowPreview()
+    /// <summary>The LED signs' trip display on a sample trip, on every sign size (with the mode Off, each size's static display).</summary>
+    void UpdateSignPreview()
     {
-        if (BusTripBox?.ItemsSource is null || ReadTrip() != TripMode.NextStop) return;
-        var label = BusNextStopLabel.Text.Trim();
-        if (BusRowFont.IsChecked == true)
+        if (BusSignTripBox?.ItemsSource is null || BusSignTripPanel.Visibility != Visibility.Visible) return;
+        var d = ReadBusDisplay();
+        var job = new JobPlaces("Venice", "venezia", "Verona", "verona");
+        for (var i = 0; i < ModelSigns.Sizes.Length; i++)
         {
-            BusRowTextPreview.ShowRows("Venice", (label + " Verona").Trim(), BusRowLook.Color, BusRowLook.LetterSize,
-                "A sample: a coach trip to Venice, next stop Verona, roughly as the game's font draws it. On the last leg it's one larger row.");
-            return;
+            var size = ModelSigns.Sizes[i];
+            var caption = $"The {size.W} × {size.H} sign";
+            try
+            {
+                var source = SignPlan.For(d, job, "472", i);
+                var dots = SignPlan.Draw(source, size, out var error);
+                SignPreviews[i].Show(error is null ? DisplayPictures.SignLooks(dots) : null, caption,
+                    error is null ? $"Shows {source.Why}." : $"Shows nothing: {source.Why}: {error}.");
+            }
+            catch (Exception ex) when (ex is IOException or NotSupportedException or FileFormatException or ArgumentException or FormatException)
+            {
+                SignPreviews[i].Show(null, caption, ex.Message);
+            }
         }
-        var rows = BusDisplay.RowStyle(BusRowStyle.Value);
-        var sign = DisplayPictures.TextSign("Venice", (label + " Verona").Trim(), rows.Width, rows.Height);
-        BusRowPreview.Show(SignRender.Render(sign, rows), "Preview (a sample)",
-            $"A coach trip to Venice, next stop Verona, on a {rows.Width} × {rows.Height} LED sign that fills the display.");
     }
 
-    /// <summary>The selected override picture as the display will draw it.</summary>
+    /// <summary>The selected override picture on the sign of its size; Send only when there is one.</summary>
     void UpdateOverridePreview()
     {
         if (BusTripBox?.ItemsSource is null) return;
-        if (BusPresetList.SelectedItem is DisplayPreset p)
-        {
-            ShowPicturePreview(BusOverridePreview, p.Path, BusOverrideStyle.Value, "");
-            BusSendTarget.Text = $"\"{p.Name}\"";
-        }
-        else
+        BusSendButton.IsEnabled = false;
+        if (BusPresetList.SelectedItem is not DisplayPreset p)
         {
             BusOverridePreview.Show(null, "Preview", _presets.Count == 0 ? "Add or paste a picture above." : "Select a picture above.");
             BusSendTarget.Text = _presets.Count == 0 ? "" : "Select a picture above.";
+            return;
+        }
+        try
+        {
+            var picture = Picture(p.Path);
+            var slot = BusDisplay.SignSlotFor(picture.Width, picture.Height);
+            if (slot < 0)
+            {
+                BusOverridePreview.Show(null, $"Can't be sent: {picture.Width} × {picture.Height}",
+                    $"No LED sign is {picture.Width} × {picture.Height}. The signs show pictures pixel for pixel: make it {BusDisplay.SignSizesText}.");
+                BusSendTarget.Text = $"\"{p.Name}\" fits no sign.";
+                return;
+            }
+            var size = ModelSigns.Sizes[slot];
+            var dots = SignPlan.Draw(SignSource.FromPicture(picture, BusOverrideStyle.Value, ""), size, out _);
+            BusOverridePreview.Show(DisplayPictures.SignLooks(dots), $"Preview (the {size.W} × {size.H} sign)",
+                $"Goes to the {size.W} × {size.H} signs only.");
+            BusSendTarget.Text = $"\"{p.Name}\" to the {size.W} × {size.H} signs";
+            BusSendButton.IsEnabled = true;
+        }
+        catch (Exception ex) when (ex is IOException or NotSupportedException or FileFormatException or ArgumentException or InvalidOperationException)
+        {
+            BusOverridePreview.Show(null, "Preview: can't read that picture", ex.Message);
+            BusSendTarget.Text = "";
+        }
+    }
+
+    /// <summary>"128 × 32", for the override list; empty if it can't be read.</summary>
+    static string PictureSize(string path)
+    {
+        try
+        {
+            if (!File.Exists(path)) return "missing";
+            using var stream = File.OpenRead(path);
+            var b = System.Windows.Media.Imaging.BitmapDecoder.Create(stream, System.Windows.Media.Imaging.BitmapCreateOptions.DelayCreation,
+                System.Windows.Media.Imaging.BitmapCacheOption.None).Frames[0];
+            var text = $"{b.PixelWidth} × {b.PixelHeight}";
+            return BusDisplay.SignSlotFor(b.PixelWidth, b.PixelHeight) < 0 ? text + " (no sign)" : text;
+        }
+        catch (Exception ex) when (ex is IOException or NotSupportedException or FileFormatException or ArgumentException or UriFormatException)
+        {
+            return "";
         }
     }
 
@@ -297,7 +388,7 @@ public partial class MainWindow
         try
         {
             var picture = Picture(path);
-            preview.Show(SignRender.Render(picture, style), "Preview (as the display draws it)", SignRender.SizeHint(picture, style));
+            preview.Show(SignRender.Render(picture, style), "Preview (as the game's display draws it)", SignRender.SizeHint(picture, style));
         }
         catch (Exception ex) when (ex is IOException or NotSupportedException or FileFormatException or ArgumentException or InvalidOperationException)
         {
@@ -357,23 +448,20 @@ public partial class MainWindow
         return dialog.ShowDialog(this) == true ? dialog.FileNames : [];
     }
 
-    // ---------- override: pictures, Send, Wash ----------
+    // ---------- LED signs: override pictures, Send, Wash ----------
 
     void AddPreset(string file, string? nickname = null)
     {
         var name = nickname ?? Path.GetFileNameWithoutExtension(file);
         var unique = name;
         for (var n = 2; _presets.Any(p => p.Name.Equals(unique, StringComparison.OrdinalIgnoreCase)); n++) unique = $"{name} {n}";
-        var preset = new DisplayPreset { Name = unique, Path = file };
+        var preset = new DisplayPreset { Name = unique, Path = file, SizeText = PictureSize(file) };
         _presets.Add(preset);
         BusPresetList.SelectedItem = preset;
         SaveGallery();
     }
 
-    /// <summary>
-    /// The override pictures, their nicknames and their look are saved as you edit them, so they're
-    /// there when the app opens again. They're built into the mod at the next Apply.
-    /// </summary>
+    /// <summary>The override pictures, their nicknames and their look are saved as you edit them: nothing to apply.</summary>
     void SaveGallery()
     {
         if (_loading) return;
@@ -395,14 +483,14 @@ public partial class MainWindow
         var files = PickPictures(multiple: true);
         if (files.Length == 0) return;
         foreach (var file in files) AddPreset(file);
-        _app.Status("Added. Give each a nickname, then Apply (and restart the game) to build them into the mod.");
+        _app.Status("Added. Give each a nickname; Send puts the selected one on the LED signs of its size.");
     }
 
     void BusPresetPaste_Click(object sender, RoutedEventArgs e)
     {
         if (Pasted() is not { } picture) return;
         AddPreset(DisplayPictures.SavePasted(picture), "pasted");
-        _app.Status("Pasted. Give it a nickname; Apply (and restart the game) builds it into the mod.");
+        _app.Status("Pasted. Give it a nickname; Send puts it on the LED signs.");
     }
 
     void BusPresetItem_Focused(object sender, System.Windows.Input.KeyboardFocusChangedEventArgs e)
@@ -418,10 +506,7 @@ public partial class MainWindow
         UpdateOverridePreview();
     }
 
-    /// <summary>
-    /// Puts the selected picture on the display until Wash: the copy built into the mod when it's
-    /// there and drawn the same way, otherwise a fresh copy in a picture slot.
-    /// </summary>
+    /// <summary>Puts the selected picture on the LED signs until Wash.</summary>
     void BusSend_Click(object sender, RoutedEventArgs e)
     {
         if (BusPresetList.SelectedItem is not DisplayPreset p) { _app.Status("Select a picture to send first."); return; }
@@ -431,16 +516,19 @@ public partial class MainWindow
 
     void BusLiveClear_Click(object sender, RoutedEventArgs e)
     {
-        if (_live is null) { _app.Status("Nothing to wash off."); return; }
-        _live.Clear();
-        _app.Status("Washed off: back to the static display and the display during a trip.");
+        if (Live() is not { } live) return;
+        Run(() =>
+        {
+            live.Clear();
+            return "Washed off: the LED signs are back to the display during a trip and the static display.";
+        });
     }
 
-    /// <summary>The live engine, once the mod is applied.</summary>
+    /// <summary>The live engine, once the LED signs are applied.</summary>
     LiveDisplay? Live()
     {
-        if (_live is { Wanted: true }) return _live;
-        _app.Status("Turn on Use my own destination display and Apply (then restart the game once) first.");
+        if (_live is { Wanted: true } && _app.Settings.BusDisplay.ModelSigns) return _live;
+        _app.Status("Turn on Add LED signs in real sign sizes and Apply (then restart the game once) first.");
         return null;
     }
 
@@ -451,16 +539,17 @@ public partial class MainWindow
     void BusLiveText_Changed(object sender, TextChangedEventArgs e)
     {
         if (!_loading) SaveLiveSettings();
-        if (sender == BusNextStopLabel) UpdateRowPreview();
     }
 
-    /// <summary>The next-stop label and the API take effect at once: saved without rebuilding the mod.</summary>
+    /// <summary>The LED signs' static displays, their trip settings and the API take effect at once: saved without rebuilding the mod.</summary>
     void SaveLiveSettings()
     {
-        if (_loading || BusApiBox is null) return;
+        if (_loading || BusApiBox is null || BusSignTripBox?.ItemsSource is null) return;
         var now = ReadBusDisplay();
         var s = _app.Settings.BusDisplay;
-        (s.NextStopLabel, s.Api, s.ApiPort) = (now.NextStopLabel, now.Api, now.ApiPort);
+        (s.SignTrip, s.SignText, s.SignRoute, s.SignRouteKind, s.SignRouteSide, s.NextStopLabel, s.SignColor, s.SignStatics) =
+            (now.SignTrip, now.SignText, now.SignRoute, now.SignRouteKind, now.SignRouteSide, now.NextStopLabel, now.SignColor, now.SignStatics);
+        (s.Api, s.ApiPort) = (now.Api, now.ApiPort);
         try { _app.Settings.Save(); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { AppDirs.Log("settings.json: " + ex.Message); }
         StartLive();
@@ -471,8 +560,8 @@ public partial class MainWindow
     void UpdateApiHelp()
     {
         var port = _app.Settings.BusDisplay.ApiPort;
-        BusApiInfo.Text = $"Only programs on this PC can reach it. One of your pictures: POST http://127.0.0.1:{port}/display/preset/{{nickname}}. " +
-                          "Any picture: POST /display/image with the picture as the body (optional ?led=FFCC00&size=160x24&look=dots). " +
+        BusApiInfo.Text = $"For the LED signs. Only programs on this PC can reach it. One of your pictures: POST http://127.0.0.1:{port}/display/preset/{{nickname}}. " +
+                          $"Any picture: POST /display/image with the picture as the body, {BusDisplay.SignSizesText} (it goes to the signs of its size; optional ?led=FFCC00). " +
                           "Text: POST /display/text (a second line is the smaller row). Wash: DELETE /display. State: GET /status. " +
                           "A ready-made example in Python: examples\\display_api.py, in the app's folder.";
     }
@@ -481,14 +570,16 @@ public partial class MainWindow
     void StartLive()
     {
         var s = _app.Settings.BusDisplay;
-        if (_live is null && BusDisplay.UsesLiveSlot(s))
+        if (_live is null && BusDisplay.Wanted(s))
         {
             _live = new LiveDisplay(_app);
             _live.StatusChanged += status => Dispatcher.BeginInvoke(() => BusLiveStatus.Text = status);
+            _live.SignStatusChanged += status => Dispatcher.BeginInvoke(() => BusSignStatus.Text = "LED signs: " + status);
         }
-        BusLiveStatus.Text = _live is { Wanted: true } ? _live.Status : "Off: turn on Use my own destination display and Apply.";
+        BusLiveStatus.Text = _live is { Wanted: true } && s.Enabled ? _live.Status : "Off: turn on Change the game's own destination display and Apply.";
+        BusSignStatus.Text = "LED signs: " + (_live is { Wanted: true } && s.ModelSigns ? _live.SignStatus : "off until you Apply.");
 
-        var wantApi = s.Api && _live is { Wanted: true };
+        var wantApi = s.Api && s.ModelSigns && _live is { Wanted: true };
         if (_api is not null && (!wantApi || _api.Port != s.ApiPort))
         {
             _api.Dispose();
@@ -510,13 +601,6 @@ public partial class MainWindow
         _live?.Dispose();
     }
 
-    // Destination pictures are on hold (no pictures planned for now).
-    // void BusDestFolder_Click(object sender, RoutedEventArgs e)
-    // {
-    //     Directory.CreateDirectory(BusDisplay.DestinationDir);
-    //     Process.Start(new ProcessStartInfo(BusDisplay.DestinationDir) { UseShellExecute = true });
-    // }
-
     // ---------- text ----------
 
     void InsertDestination_Click(object sender, RoutedEventArgs e)
@@ -531,15 +615,12 @@ public partial class MainWindow
     {
         var d = ReadBusDisplay();
         BusDisplay.Check(d); // reports what won't work before anything is written
-        if (d.Enabled && _app.Game?.TryRead(BusDisplay.GamePath) is null)
+        if (BusDisplay.Wanted(d) && _app.Game?.TryRead(BusDisplay.GamePath) is null)
             throw new InvalidOperationException("The display's template isn't in the game's files: the destination display needs the coaches DLC.");
         _app.Settings.BusDisplay = d;
         var said = _app.ApplyMods();
-        // Pictures drawn while driving (override pictures, LED text) go into slots in the mod's own folder.
         var mod = _app.Mine(BusDisplay.Mod);
-        var files = new LiveFiles(_app.Paths.ModDir, mod);
-        if (d.Enabled && files.Exists && !File.Exists(Path.Combine(files.Dir, "material", "ui", LiveFiles.Folder, LiveFiles.Name(0) + ".mat"))) files.Create();
-        if (d.Enabled && Path.GetDirectoryName(_app.Paths.ModDir) is { } documents && GameLog.LoadedFile(documents, mod.FileName) == false)
+        if (BusDisplay.Wanted(d) && Path.GetDirectoryName(_app.Paths.ModDir) is { } documents && GameLog.LoadedFile(documents, mod.FileName) == false)
             said += $" The game last loaded an older copy (or none): check \"{mod.DisplayName}\" is on in the Mod Manager. It's one folder now, {mod.FileName}.";
         StartLive();
         _live?.SettingsChanged();

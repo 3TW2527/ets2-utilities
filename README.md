@@ -16,7 +16,7 @@ page it showed last.
 | **Mods** · Bigger earnings | Bigger truck job pay and XP (x1 to x50) | Generated mod `ets2u_economy_<tag>.scs` |
 | **Mods** · Coach passengers | How much g-force passengers take (a normal and a harsh limit for each of cornering, bumps, and accelerating and braking, and the job-failure limit, with presets); choose what lowers satisfaction; board at 100% | Generated mod `ets2u_coach_<tag>.scs` |
 | **Mods** · HUD | Route advisor map position (trucks and coaches) | Generated mod `ets2u_ui_<tag>.scs` ("ETS2 Utilities: HUD") |
-| **Mods** · Destination display | Your own text or pictures on the coaches' front destination display: a static display, a display during trips (your text with route numbers, in the game's font or as LEDs) and override pictures, with a local API | Generated folder mod `ets2u_busdisplay_<tag>` |
+| **Mods** · Destination display | Your own text or pictures on the coaches' destination displays: the game's own (a static display, and during trips the game's text or yours with a route number) and LED signs in real sign sizes (128 × 32, 144 × 19, 160 × 24) as coach upgrades, drawn live through the plugin: the destination, your text, two rows with the next stop, override pictures, a local API | Generated folder mod `ets2u_busdisplay_<tag>` (+ telemetry plugin for the LED signs) |
 | **Mods** · Livery pack | Packs many livery mods (local files or folders, and Steam Workshop items, added by link without subscribing) into one optional mod; rebuilt on start when a source mod changes | Generated mod `ets2u_liveries_<tag>.scs` |
 | **Mods** · Make optional | An optional copy of any mod that isn't optional for Convoy (e.g. an engine or tire mod from the Workshop): its files as they are, with `mp_mod_optional: true` added to the manifest; rebuilt on start when the original changes | Copy `ets2u_opt_<id>_<tag>.scs` |
 | **With the plugin** · Driving view | A page to leave open on another screen while you drive, in big figures: the traffic light and its points, speed and limit, the job (route, stop n of m, and its schedule on the game's clock: start, next stop and when it's due there, end, and the ETA when the next stop is the last one), a table of the job's or trip's events (a column per kind, a row each for yellow and red), and a table of its safety score, driving time, distance, top speed and latest event; **F5** clears the view's counts and the traffic light without touching the job's own summary; it scales with the window | Telemetry plugin |
@@ -172,25 +172,57 @@ The coaches' front display ("standard destination display" upgrade) is a small U
 job's destination, through the template `txt.dlc_bus.bus_panel` in `ui/template/dashboard_text.dlc_bus.sii`:
 font, size, colour, and `%0` for the game's text.
 
-The page has three layers, each over the one before:
+The page covers two displays: the game's own, and LED signs in real sign sizes (below). Each can be
+turned on alone. It has three tabs: **Static display**, **During a trip** and **Override**. Each display
+has its own static display (a fixed text or picture): the fallback, what shows without a trip, and during
+a trip when that display's trip mode is Off. The game's display has one, and each LED sign size has its own.
 
-- **Static display**: a fixed text or picture, baked into the mod. It shows without a trip, and works
-  without the app.
-- **Display during a trip**: off (the static display stays), the game's own display, or your text with
-  `{destination}` and a fixed or random 3-digit route number, in the game's font or drawn as LED dots.
-  When the trip ends, the static display comes back.
-- **Override picture**: one of your pictures (each with a nickname), on the display until you press Wash.
+**The game's display during a trip**: off (the static display stays), the game's own display, or the
+game's display with a route number (your text with `{destination}` and a fixed or random 3-digit route
+number, in the game's font). It's all in the template: the static display and a fixed text are baked
+into the mod and work without the app. Switching between the static display and the trip display, and a
+random route number, need the app running: the game gives plugins no way to write to this display, so the
+app rewrites the template in the game's memory and makes the game redraw. That stays off while
+TruckersMP runs. The game won't redraw on the first trip after it starts, so that trip keeps the static
+display. A static picture shows in plain pixels under the game's own LED grid.
 
-The mod is one unpacked folder, `ets2u_busdisplay_<tag>`, not a `.scs`: the game reads a folder mod's
-files as it needs them, so pictures the app writes while you drive (LED text, override pictures) can load.
-Anything that changes while you drive needs the app running: the game gives plugins no way to write to the
-display, so the app rewrites the template in the game's memory and makes the game redraw. That stays off
-while TruckersMP runs. The game won't redraw on the first trip after it starts, so that trip keeps the
-static display; switching to the trip display works from the second trip.
+The mod is one unpacked folder, `ets2u_busdisplay_<tag>`.
 
-Other programs on the same PC can send pictures and text through a small local API (off by default). The
-release includes `examples\display_api.py`, a Python example that uses only the standard library:
-`python display_api.py text "Venice" "Next Stop: Verona"`, `image sign.png`, `preset <nickname>`, `wash`.
+### LED signs in real sign sizes
+
+**Add LED signs in real sign sizes** adds three destination display upgrades to every coach (Volvo 9700,
+MAN Lion's, Scania Touring) in the upgrade shop: 128 × 32, 144 × 19 and 160 × 24 LEDs, at the stock
+sign's price. Each is a model the app generates, not the stock frame: one round LED per pixel on a dark
+backing box, 10 mm apart (9 mm for the Volvo's 128 × 32), centred where the stock sign sits. On the MAN
+and Scania it's seen from the cab too (the Volvo's sign sits in a closed box).
+
+The app draws them, one pixel per LED, so pictures for them must be exactly the sign's size: each LED shows one pixel of a small texture (128 × 33, 144 × 20 or
+160 × 25, the last row a marker), and the app's plugin rewrites that texture on the graphics card. So they
+change at once, on every trip (the first after starting the game too) and without one, with none of the
+game's display's limits:
+
+- **Static display**: per size, nothing, a fixed text in an LED colour, or a picture of that exact size.
+- **During a trip**: off (each size's static display stays), the destination, your text with `{destination}` and
+  a fixed or random route number, or two rows (the destination, and the next stop below it; one row on
+  the last leg), in an LED colour, with a preview on every size. These settings take effect at once,
+  without Apply.
+- **Override picture**: one of your pictures (each with a nickname, its size listed), on the signs of its
+  size at once until you press Wash, in its own colours or one LED colour. A picture of no sign's size
+  can't be sent.
+- **API**: other programs on the same PC can send pictures and text through a small local API (off by
+  default). The release includes `examples\display_api.py`, a Python example that uses only the standard
+  library: `python display_api.py text "Venice" "Next Stop: Verona"`, `image sign.png`,
+  `preset <nickname>`, `wash`.
+
+Text on the signs is real LED lettering: a 5 × 7 dot font with European accents, made two, three or four
+times bigger for taller rows (filling in the steps of curves and diagonals, keeping corners square), as
+big as fits. Characters it doesn't have (Chinese, for example) are drawn from a system font at the row's
+size.
+
+They need the app's plugin, `ets2u_telemetry.dll`: the same plugin as the speed overlay and driving
+alerts (the page says whether it's installed and up to date, with a button to install it). They also
+need the app running and the game on DirectX 11 (its default) or OpenGL; with Vulkan the signs stay
+dark. Off while TruckersMP runs.
 
 The saved-texts list is a plain text file (`%APPDATA%\ets2u\destination_texts.txt`, one `route | text`
 per line), searched from disk, so it can hold millions of lines.

@@ -55,7 +55,7 @@ public static class GeneratedMods
         // The display template is in dlc_bus.scs, so this needs the coaches DLC.
         // A folder mod: one entry per file, "<folder>/<path in mod>".
         BusDisplay.Normalize(s.BusDisplay);
-        if ((s.BusDisplay.Enabled || exists(BusDisplay.Mod)) && game.TryRead(BusDisplay.GamePath) is not null)
+        if ((BusDisplay.Wanted(s.BusDisplay) || exists(BusDisplay.Mod)) && game.TryRead(BusDisplay.GamePath) is not null)
             foreach (var (path, bytes) in ScsModBuilder.FolderFiles(ForPlayer(BusDisplay.Mod, s), BusDisplay.ModFiles(game, s.BusDisplay)))
                 mods[$"{Name(BusDisplay.Mod)}/{path}"] = bytes;
         return mods;

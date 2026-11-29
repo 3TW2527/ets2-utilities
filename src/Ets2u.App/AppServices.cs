@@ -124,13 +124,7 @@ public sealed class AppServices
         var oldLive = OldLiveFolders().ToList();
         var delete = old.Concat(stale).Concat(oldLive.SelectMany(d => Directory.EnumerateFiles(d, "*", SearchOption.AllDirectories))).ToList();
 
-        // Which override pictures the display mod on disk carries (the gallery is saved ahead of it).
         var display = Path.Combine(Paths.ModDir, Mine(BusDisplay.Mod).FileName);
-        if (changed.Keys.Any(k => k.StartsWith(display + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)))
-            Settings.BusDisplay.Built = BusDisplay.BuiltNow(Settings.BusDisplay, DateTime.UtcNow);
-        else if (Settings.BusDisplay.Built is null && Directory.Exists(display))
-            Settings.BusDisplay.Built = BusDisplay.BuiltNow(Settings.BusDisplay, Directory.GetLastWriteTimeUtc(display));
-
         Settings.ModsBuiltForGameStamp = Paths.VersionStamp;
         Settings.ModsBuiltByApp = AppVersion;
         Settings.Save();
