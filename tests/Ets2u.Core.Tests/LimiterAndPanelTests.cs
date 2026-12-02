@@ -67,6 +67,14 @@ public class SpeedLimiterTests
     }
 
     [Fact]
+    public void CoachLimitInMphIsWrittenAsWholeKmh()
+    {
+        // The game reads speed_limiter_value as a whole number; "112.7" broke the Volvo 9700 interior and crashed the game.
+        var bytes = SpeedLimiter.BuildInterior(Encoding.UTF8.GetBytes(Interior), new LimiterSpeed(70, SpeedUnit.Mph).Kmh)!;
+        Assert.Equal("113", SiiDocument.Parse(bytes).GetValue("accessory_interior_data", SpeedLimiter.InteriorKey));
+    }
+
+    [Fact]
     public void CoachesChangeOnlyTheirInteriors()
     {
         var game = new InMemoryGameFiles(new Dictionary<string, byte[]>

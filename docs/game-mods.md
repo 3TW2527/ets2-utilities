@@ -62,7 +62,7 @@ How it works, as tested in 1.62:
 | Vehicle | What sets it | What the mod does |
 | --- | --- | --- |
 | Trucks | Built into the game: `def/game_data.sii` has no `truck_speed_limit` | Adds `truck_speed_limit` to the game's own `game_data.sii` (the way the Workshop's "120 km/h" mods work). A `speed_limiter_value` in a truck interior does nothing. |
-| Coaches | `speed_limiter_value: 100` in each coach interior | Changes it in the 5 coach interiors. A `bus_speed_limit` in `game_data.sii` is ignored. |
+| Coaches | `speed_limiter_value: 100` in each coach interior | Changes it in the 5 coach interiors, in whole km/h (the game won't read a decimal there, so 70 mph is written as 113). A `bus_speed_limit` in `game_data.sii` is ignored. |
 
 The mod is built from the installed game's files, so nothing else in them changes. It's one small mod:
 disable it in Mod Manager and every limit is the game's again. Other mods that replace `game_data.sii`

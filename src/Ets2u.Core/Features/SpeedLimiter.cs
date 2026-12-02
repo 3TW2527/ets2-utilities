@@ -72,6 +72,9 @@ public static class SpeedLimiter
 
     static string Number(double kmh) => Math.Round(kmh, 1).ToString("0.#", CultureInfo.InvariantCulture);
 
+    /// <summary>Coach interiors take whole km/h only (see above): 70 mph is written as 113.</summary>
+    public static string WholeKmh(double kmh) => Math.Round(kmh, MidpointRounding.AwayFromZero).ToString("0", CultureInfo.InvariantCulture);
+
     /// <summary>game_data with the truck limit added (or changed, if a game update adds the key).</summary>
     public static byte[] BuildGameData(byte[] stock, SpeedLimiterSettings s)
     {
@@ -97,7 +100,7 @@ public static class SpeedLimiter
     {
         var doc = SiiDocument.Parse(stock);
         var unit = doc.FindUnit("accessory_interior_data");
-        return unit is not null && doc.SetValue(unit, InteriorKey, Number(kmh)) ? doc.ToBytes() : null;
+        return unit is not null && doc.SetValue(unit, InteriorKey, WholeKmh(kmh)) ? doc.ToBytes() : null;
     }
 
     /// <summary>The mod's files. Off ships nothing but the manifest, so the game's own limits apply.</summary>
