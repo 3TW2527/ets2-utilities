@@ -65,7 +65,9 @@ signs stay dark. Off while TruckersMP runs.
 ## Local API
 
 Other programs on the same PC can send pictures and text to the LED signs through a small local API (off
-by default). The release includes `examples\display_api.py`, a Python example that uses only the standard
+by default). [Sign Controller](https://github.com/3TW2527/ets2u-sign-controller), a separate app with an
+ERIC+-style keypad, uses it to put HELEN destination pictures on the signs, pages and bus full included.
+The release includes `examples\display_api.py`, a Python example that uses only the standard
 library:
 
 ```
