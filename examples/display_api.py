@@ -16,6 +16,7 @@ Needs Python 3.8 or newer, nothing else.
     python display_api.py text "Venice"
     python display_api.py text "Venice" "Next Stop: Verona"
     python display_api.py preset kmb
+    python display_api.py pages page1.png page2.png --seconds 6 1.5
     python display_api.py wash
     python display_api.py demo pictures/
 
@@ -23,6 +24,7 @@ Add --port 1234 if you picked another port in the app.
 """
 
 import argparse
+import base64
 import json
 import sys
 import time
@@ -82,9 +84,29 @@ class Display:
         """Shows one of the override pictures in the app, by its nickname."""
         return self._call("POST", "/display/preset/" + urllib.parse.quote(nickname, safe=""))
 
-    def wash(self):
-        """Takes the override off: back to the static display and the display during a trip."""
-        return self._call("DELETE", "/display")
+    def pages(self, pictures, seconds, led=None, fit=None):
+        """
+        Shows pictures of one sign size in turn, each for its own seconds, round and round, until
+        washed off. pictures: bytes or file paths; seconds: one number per picture.
+        """
+        items = []
+        for picture, secs in zip(pictures, seconds):
+            if isinstance(picture, (str, Path)):
+                picture = Path(picture).read_bytes()
+            items.append({"image": base64.b64encode(picture).decode("ascii"), "seconds": secs})
+        body = {"pages": items}
+        if led:
+            body["led"] = led
+        if fit:
+            body["fit"] = fit
+        return self._call("POST", "/display/pages", body=json.dumps(body).encode("utf-8"))
+
+    def wash(self, size=None):
+        """
+        Takes the override off: back to the static display and the display during a trip.
+        size="128x32" washes off only the signs of that size.
+        """
+        return self._call("DELETE", "/display", query={"size": size} if size else None)
 
 
 def report(reply):
@@ -125,7 +147,15 @@ def main():
     preset = commands.add_parser("preset", help="show one of the app's override pictures by nickname")
     preset.add_argument("nickname")
 
-    commands.add_parser("wash", help="take the override off")
+    pages = commands.add_parser("pages", help="show pictures of one sign size in turn until washed off")
+    pages.add_argument("files", nargs="+")
+    pages.add_argument("--seconds", type=float, nargs="+", default=[6, 1.5],
+                       help="seconds for each page; the last one is used for the rest (default 6 1.5)")
+    pages.add_argument("--led", help="one LED colour, e.g. FFCC00")
+    pages.add_argument("--fit", choices=["fit", "fill", "stretch"])
+
+    wash = commands.add_parser("wash", help="take the override off")
+    wash.add_argument("--size", help="only the signs of this size, e.g. 128x32")
 
     show = commands.add_parser("demo", help="text, then every picture in a folder, then wash")
     show.add_argument("folder", nargs="?")
@@ -141,8 +171,11 @@ def main():
         report(display.text(args.top, args.bottom))
     elif args.command == "preset":
         report(display.preset(args.nickname))
+    elif args.command == "pages":
+        seconds = [args.seconds[min(i, len(args.seconds) - 1)] for i in range(len(args.files))]
+        report(display.pages(args.files, seconds, args.led, args.fit))
     elif args.command == "wash":
-        report(display.wash())
+        report(display.wash(args.size))
     elif args.command == "demo":
         demo(display, args.folder, args.seconds)
 

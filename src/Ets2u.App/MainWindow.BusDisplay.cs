@@ -75,6 +75,7 @@ public partial class MainWindow
         var d = _app.Settings.BusDisplay;
         BusDisplayBox.IsChecked = d.Enabled;
         BusModelSignsBox.IsChecked = d.ModelSigns;
+        BusModelGlowBox.IsChecked = d.ModelSignGlow;
 
         BusStaticNone.IsChecked = d.Static == StaticDisplay.None;
         BusStaticText.IsChecked = d.Static == StaticDisplay.Text;
@@ -138,6 +139,7 @@ public partial class MainWindow
         {
             Enabled = BusDisplayBox.IsChecked == true,
             ModelSigns = BusModelSignsBox.IsChecked == true,
+            ModelSignGlow = BusModelGlowBox.IsChecked == true,
             Static = ReadStatic(),
             StaticText = BusStaticTextBox.Text,
             StaticColor = BusStaticLook.Color,
@@ -196,7 +198,7 @@ public partial class MainWindow
         BusRouteBox.IsEnabled = !random;
 
         var signs = BusModelSignsBox.IsChecked == true;
-        BusPluginRow.Visibility = Show(signs);
+        BusPluginRow.Visibility = BusGlowRow.Visibility = Show(signs);
         var install = _app.Paths.InstallDir;
         var current = PluginInstaller.IsCurrent(install);
         BusPluginNote.Text = current

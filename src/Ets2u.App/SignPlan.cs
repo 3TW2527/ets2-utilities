@@ -4,15 +4,37 @@ using Ets2u.Core.Features;
 
 namespace Ets2u.App;
 
-/// <summary>Something for an LED sign to show: a picture (in memory or a file), one or two rows of text, or nothing.</summary>
+/// <summary>
+/// Something for an LED sign to show: a picture (in memory or a file), pages of pictures that take turns,
+/// one or two rows of text, or nothing.
+/// </summary>
 public sealed record SignSource(string Key, string Why, SignBitmap? Picture = null, string? Path = null, SignStyle? Style = null,
-    string? Top = null, string? Bottom = null, uint Colour = 0)
+    string? Top = null, string? Bottom = null, uint Colour = 0, SignBitmap[]? Pages = null, double[]? Seconds = null, long Started = 0)
 {
     static int _next;
     public static readonly SignSource Blank = new("blank", "nothing (all LEDs off)");
 
     public static SignSource FromPicture(SignBitmap picture, SignStyle style, string why) =>
         new($"pic#{Interlocked.Increment(ref _next)}|{style.LedColor}", why, Picture: picture, Style: style.Clone());
+
+    /// <summary>Pictures shown in turn, each for its own number of seconds, round and round from the first.</summary>
+    public static SignSource FromPages(SignBitmap[] pages, double[] seconds, SignStyle style, string why) =>
+        new($"pages#{Interlocked.Increment(ref _next)}|{style.LedColor}", why, Picture: pages[0], Style: style.Clone(),
+            Pages: pages, Seconds: seconds, Started: Environment.TickCount64);
+
+    /// <summary>
+    /// For pages: the one showing at <paramref name="now"/> (a <see cref="Environment.TickCount64"/>), as a
+    /// single picture, and when the next one is due. Anything else is itself, with no change due.
+    /// </summary>
+    public (SignSource Now, long NextAt) PageAt(long now)
+    {
+        if (Pages is not { Length: > 1 } pages || Seconds is null) return (this, long.MaxValue);
+        var ms = Seconds.Select(s => Math.Max(100L, (long)Math.Round(s * 1000))).ToArray();
+        var into = (now - Started) % ms.Sum();
+        var page = 0;
+        while (into >= ms[page]) into -= ms[page++];
+        return (this with { Key = $"{Key}|p{page}", Picture = pages[page], Pages = null }, now + ms[page] - into);
+    }
 
     public static SignSource FromFile(string path, SignStyle style, string why) =>
         new($"file|{path}|{File.GetLastWriteTimeUtc(path).Ticks}|{style.LedColor}", why, Path: path, Style: style.Clone());

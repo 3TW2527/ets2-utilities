@@ -10,10 +10,13 @@ namespace Ets2u.Core.Display;
 /// no bones, each piece with interleaved 36-byte vertices (position, normal, colour, one UV), 16-bit
 /// indices. Piece 0 is the dark backing box (material 0); piece 1 is the LEDs (material 1), one small
 /// disc per LED whose UVs all point at that LED's texel, so every LED shows exactly one pixel of the texture.
+/// With <see cref="Options.Glow"/>, piece 2 is one flat quad just behind the LEDs showing the whole picture
+/// dimmed (material 2): the gaps between lit LEDs glow a little, so strokes stay solid when each LED is a
+/// pixel or less on screen (far away, where anti-aliasing would otherwise blend the dots with the dark gaps).
 /// </summary>
 public static class SignModel
 {
-    public sealed record Options(double PitchM, double Dot, bool Square, bool FlipU, bool FlipV, double Dy, double Dz);
+    public sealed record Options(double PitchM, double Dot, bool Square, bool FlipU, bool FlipV, double Dy, double Dz, bool Glow = false);
 
     /// <summary>Where the stock sign sits in the model's own space (from the game's models).</summary>
     public sealed record Family(string Name, double CentreY, double FrontZ, double StockWidth);
@@ -95,7 +98,19 @@ public static class SignModel
         back.Quad(P(hx, -hy, z0), P(hx, hy, z0), P(hx, hy, z1), P(hx, -hy, z1), new(1, 0, 0));
         back.Quad(P(-hx, -hy, z0), P(-hx, hy, z0), P(-hx, hy, z1), P(-hx, -hy, z1), new(-1, 0, 0));
 
-        return Write([back, leds]);
+        if (!o.Glow) return Write([back, leds]);
+
+        // The glow: the sign's texels (not the marker row) over the LED area, half way between the LEDs and the backing.
+        var glow = new Piece { Colour = 0xFF000000, Material = 2 };
+        float gx = w * pitch / 2, gy = h * pitch / 2, gz = z + 0.0005f, vEnd = (float)h / texH;
+        float uL = o.FlipU ? 1 : 0, uR = 1 - uL, vT = o.FlipV ? vEnd : 0, vB = vEnd - vT;
+        glow.V.Add((P(gx, gy, gz), front, new(uL, vT)));
+        glow.V.Add((P(-gx, gy, gz), front, new(uR, vT)));
+        glow.V.Add((P(-gx, -gy, gz), front, new(uR, vB)));
+        glow.V.Add((P(gx, -gy, gz), front, new(uL, vB)));
+        glow.Tri(0, 1, 2, front);
+        glow.Tri(0, 2, 3, front);
+        return Write([back, leds, glow]);
     }
 
     static (Vector3 Min, Vector3 Max) Bounds(IEnumerable<Vector3> points)
@@ -161,20 +176,19 @@ public static class SignModel
         return o;
     }
 
-    /// <summary>The .pmd: one look, one variant, one part (visible), and the two materials.</summary>
-    public static byte[] Pmd(string backMat, string ledMat)
+    /// <summary>The .pmd: one look, one variant, one part (visible), and the materials, in the pieces' order.</summary>
+    public static byte[] Pmd(params string[] materials)
     {
-        var strings = Encoding.ASCII.GetBytes(backMat + "\0" + ledMat + "\0");
-        const int fixedEnd = 0x74;
+        var strings = Encoding.ASCII.GetBytes(string.Concat(materials.Select(m => m + "\0")));
+        var fixedEnd = 0x6c + 4 * materials.Length; // header, look, variant, part attribute, then one offset per material
         var o = new byte[fixedEnd + strings.Length];
         void I32(int at, int v) => BinaryPrimitives.WriteInt32LittleEndian(o.AsSpan(at), v);
-        int[] head = [4, 2, 1, 0, 1, 1, 1, 4, strings.Length, 0x40, 0x48, 0x50, 0x68, 0x58, 0x6c, 0x74];
+        int[] head = [4, materials.Length, 1, 0, 1, 1, 1, 4, strings.Length, 0x40, 0x48, 0x50, 0x68, 0x58, 0x6c, fixedEnd];
         for (var k = 0; k < head.Length; k++) I32(k * 4, head[k]);
         // Look and variant "default", part attribute "visible" = 1: copied from the stock sign's .pmd.
         Convert.FromHexString("00e7c3731500000000e7c37315000000" + "0000000001000000" +
                               "ceb971ed0a000000" + "0000000000000000" + "01000000").CopyTo(o, 0x40);
-        I32(0x6c, fixedEnd);
-        I32(0x70, fixedEnd + backMat.Length + 1);
+        for (int k = 0, at = fixedEnd; k < materials.Length; at += materials[k].Length + 1, k++) I32(0x6c + 4 * k, at);
         strings.CopyTo(o, fixedEnd);
         return o;
     }

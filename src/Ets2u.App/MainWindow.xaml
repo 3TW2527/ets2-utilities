@@ -667,6 +667,10 @@
                             <CheckBox x:Name="BusModelSignsBox" Content="Add LED signs in real sign sizes to the coaches' upgrade shop" VerticalAlignment="Center" Click="BusDisplay_Changed"/>
                             <local:InfoTip Text="Three new destination display upgrades for every coach (Volvo 9700, MAN Lion's, Scania Touring), at the stock sign's price: LED signs of 128 × 32, 144 × 19 and 160 × 24 LEDs, each LED a real dot. The app draws them live: needs the app running, its plugin installed (the same plugin as the speed overlay and driving alerts), and the game on DirectX 11 or OpenGL. Apply and restart the game, then fit one at a service shop."/>
                         </StackPanel>
+                        <StackPanel x:Name="BusGlowRow" Orientation="Horizontal" Margin="22,4,0,0">
+                            <CheckBox x:Name="BusModelGlowBox" Content="Glow between lit LEDs, so the signs stay sharp from afar" VerticalAlignment="Center" Click="BusDisplay_Changed"/>
+                            <local:InfoTip Text="Far away each LED is a pixel or less on screen, and the game's anti-aliasing (TAA) blends the lit dots with the dark gaps between them: the text goes soft and dim. With this, the gaps between lit LEDs glow faintly in their colour, so the text stays solid from afar; up close the dots still show. Apply and restart the game to change it."/>
+                        </StackPanel>
                         <StackPanel x:Name="BusPluginRow" Orientation="Horizontal" Margin="22,4,0,0">
                             <TextBlock x:Name="BusPluginNote" VerticalAlignment="Center" Foreground="#5A5A5A" TextWrapping="Wrap" MaxWidth="640"/>
                             <Button x:Name="BusInstallPluginButton" Content="Install plugin" Click="InstallPlugin_Click" Margin="8,0,0,0" Padding="8,2"/>

@@ -37,6 +37,11 @@ price. Each is a model the app generates: one round LED per pixel on a dark back
 for the Volvo's 128 × 32), centred where the stock sign sits. On the MAN and Scania it's seen from the cab
 too (the Volvo's sign sits in a closed box). Apply, restart the game, then fit one at a service shop.
 
+**Glow between lit LEDs** (on by default): a faint layer just behind the dots shows the same picture at
+30 % brightness, so the gaps between lit LEDs glow in their colour. Far away each LED is a pixel or less on
+screen and the game's anti-aliasing (TAA) blends the dots with dark gaps, making text soft and dim; the glow
+keeps it solid. Up close the dots still show. Untick it for dots on black only.
+
 The app draws them, one pixel per LED: each LED shows one pixel of a small texture (128 × 33, 144 × 20 or
 160 × 25, the last row a marker), and the plugin rewrites that texture on the graphics card. So they change
 at once, on every trip (the first one too) and without one:
@@ -67,8 +72,14 @@ library:
 python display_api.py text "Venice" "Next Stop: Verona"
 python display_api.py image sign.png
 python display_api.py preset <nickname>
+python display_api.py pages page1.png page2.png --seconds 6 1.5
 python display_api.py wash
+python display_api.py wash --size 128x32
 ```
+
+`POST /display/pages` takes pages of one sign size that take turns, each for its own time, as JSON:
+`{"pages": [{"image": "<base64 PNG>", "seconds": 6}, {"image": "...", "seconds": 1.5}]}`, with optional
+`"led"` and `"fit"` like `/display/image`. `DELETE /display?size=128x32` washes off only that size.
 
 ## Saved texts
 

@@ -54,6 +54,7 @@ public sealed class LiveDisplay : IDisposable
     int _signPid;           // the game session it was sent to
     string? _signRoute;     // my text: this trip's random route number
     bool _signHadJob;
+    long _nextPageAt = long.MaxValue; // when an override's next page is due (Environment.TickCount64)
 
     /// <summary>How long the game may take to redraw after a nudge or a trip's end, reading the template as it goes.</summary>
     static readonly TimeSpan Settle = TimeSpan.FromSeconds(2.5);
@@ -97,6 +98,24 @@ public sealed class LiveDisplay : IDisposable
         return $"Shown on the {ModelSigns.Sizes[slot].W} × {ModelSigns.Sizes[slot].H} LED signs.";
     }
 
+    /// <summary>
+    /// Puts pages of pictures, all of one sign size, on the LED signs of that size until <see cref="Clear"/>:
+    /// each shows for its own number of seconds, then the next, round and round.
+    /// </summary>
+    public string ShowPages(SignBitmap[] pages, double[] seconds, SignStyle? style = null)
+    {
+        if (pages.Length == 0) throw new ArgumentException("Send at least one page.");
+        if (seconds.Length != pages.Length) throw new ArgumentException("Give each page its seconds.");
+        if (seconds.Any(s => !(s >= 0.1 && s <= 3600))) throw new ArgumentException("Each page's seconds must be from 0.1 to 3600.");
+        var slot = SlotFor(pages[0], "The first page");
+        for (var i = 1; i < pages.Length; i++)
+            if (SlotFor(pages[i], $"Page {i + 1}") != slot) throw new ArgumentException("All the pages must be the same size.");
+        SetSign(slot, SignSource.FromPages(pages, seconds, style ?? Settings.OverrideStyle,
+            pages.Length == 1 ? "your picture" : $"your {pages.Length} pages"));
+        var size = ModelSigns.Sizes[slot];
+        return $"{(pages.Length == 1 ? "Shown" : $"{pages.Length} pages take turns")} on the {size.W} × {size.H} LED signs.";
+    }
+
     /// <summary>Puts one or two rows of text on every LED sign until <see cref="Clear"/>.</summary>
     public void ShowText(string top, string? bottom)
     {
@@ -109,6 +128,15 @@ public sealed class LiveDisplay : IDisposable
     public void Clear()
     {
         for (var i = 0; i < ModelSigns.Sizes.Length; i++) SetSign(i, null);
+    }
+
+    /// <summary>Washes the override off the LED signs of one size only, e.g. "128x32".</summary>
+    public string Clear(string sizeTag)
+    {
+        var slot = Array.FindIndex(ModelSigns.Sizes, s => string.Equals(s.Tag, sizeTag.Trim(), StringComparison.OrdinalIgnoreCase));
+        if (slot < 0) throw new ArgumentException($"No LED sign is {sizeTag}. Sizes: {string.Join(", ", ModelSigns.Sizes.Select(s => s.Tag))}.");
+        SetSign(slot, null);
+        return $"Washed off the {ModelSigns.Sizes[slot].W} × {ModelSigns.Sizes[slot].H} LED signs.";
     }
 
     /// <summary>LED signs show pictures pixel for pixel: one goes only to the signs of its own size.</summary>
@@ -145,7 +173,9 @@ public sealed class LiveDisplay : IDisposable
                 AppDirs.Log("Live display: " + ex);
                 Report("Stopped after an error: " + ex.Message);
             }
-            try { await _kick.WaitAsync(1000, _stop.Token); }
+            // Once a second, sooner when a page of an override is due to turn.
+            var wait = (int)Math.Clamp(Interlocked.Read(ref _nextPageAt) - Environment.TickCount64, 10, 1000);
+            try { await _kick.WaitAsync(wait, _stop.Token); }
             catch (OperationCanceledException) { break; }
         }
     }
@@ -317,19 +347,25 @@ public sealed class LiveDisplay : IDisposable
         _signRoute ??= BusDisplay.RandomRoute();
 
         _signs ??= new SignFeed();
+        var now = Environment.TickCount64;
+        var nextPage = long.MaxValue;
         for (var i = 0; i < ModelSigns.Sizes.Length; i++)
         {
             SignSource source;
             lock (_gate) source = _sentSigns[i] ?? SignPlan.For(Settings, job, _signRoute, i);
+            (source, var due) = source.PageAt(now);
+            nextPage = Math.Min(nextPage, due);
             if (source.Key == _signKeys[i]) continue;
             var size = ModelSigns.Sizes[i];
             string? error = null;
             var dots = Application.Current.Dispatcher.Invoke(() => SignPlan.Draw(source, size, out error));
             _signs.Show(i, dots);
             _signKeys[i] = source.Key;
-            _signWhy[i] = error is null ? source.Why : $"nothing ({source.Why}: {error})";
-            AppDirs.Log($"Display: {size.Tag} LED signs show {_signWhy[i]}");
+            var why = error is null ? source.Why : $"nothing ({source.Why}: {error})";
+            if (why != _signWhy[i]) AppDirs.Log($"Display: {size.Tag} LED signs show {why}"); // not every page turn
+            _signWhy[i] = why;
         }
+        Interlocked.Exchange(ref _nextPageAt, nextPage);
         var what = string.Join("; ", ModelSigns.Sizes.Select((s, i) => $"{s.W} × {s.H}: {_signWhy[i]}"));
         ReportSign(_signs.Caught
             ? what

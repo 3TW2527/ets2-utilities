@@ -420,10 +420,9 @@ public class DisplayPictureTests
             Assert.Contains("exterior_model: \"/vehicle/bus/ets2u_signs/", def);
         }
 
-        // The 128x32 model, as the game's sign models are laid out: two pieces, the second one round LED (9 vertices) per pixel.
+        // The 128x32 model, as the game's sign models are laid out: backing and LEDs, the second one round LED (9 vertices) per pixel.
         var pmg = Bytes(mod, "vehicle/bus/ets2u_signs/volvo_128x32.pmg");
         Assert.Equal(new byte[] { 0x15, (byte)'g', (byte)'m', (byte)'P' }, pmg[..4]);
-        Assert.Equal(2, BitConverter.ToInt32(pmg, 4));
         var leds = 0x88 + 100;
         Assert.Equal(128 * 32 * 9, BitConverter.ToInt32(pmg, leds + 4));
         Assert.Equal(1, BitConverter.ToInt32(pmg, leds + 16)); // material 1: the LEDs
@@ -436,6 +435,24 @@ public class DisplayPictureTests
         Assert.Equal(33, BitConverter.ToInt32(dds, 12));
         Assert.Equal(128, BitConverter.ToInt32(dds, 16));
         Assert.Contains("eut2.unlit.tex.rfx", Entry(mod, "vehicle/bus/ets2u_signs/led_128x32.mat"));
+
+        // The glow (on by default): a third piece, one quad over the LEDs' texels only, on a dimmed third material.
+        Assert.True(new BusDisplaySettings().ModelSignGlow);
+        Assert.Equal(3, BitConverter.ToInt32(pmg, 4));
+        var glow = 0x88 + 200;
+        Assert.Equal((6, 4, 2), (BitConverter.ToInt32(pmg, glow), BitConverter.ToInt32(pmg, glow + 4), BitConverter.ToInt32(pmg, glow + 16)));
+        var glowVertices = BitConverter.ToInt32(pmg, glow + 64);
+        var vs = Enumerable.Range(0, 4).Select(k => BitConverter.ToSingle(pmg, glowVertices + k * 36 + 32)).ToList();
+        Assert.Equal(32f / 33, vs.Max(), 5);
+        Assert.Equal(0f, vs.Min());
+        var pmd = Encoding.ASCII.GetString(Bytes(mod, "vehicle/bus/ets2u_signs/volvo_128x32.pmd"));
+        Assert.Contains("/vehicle/bus/ets2u_signs/led_128x32_glow.mat", pmd);
+        Assert.Equal(3, BitConverter.ToInt32(Bytes(mod, "vehicle/bus/ets2u_signs/volvo_128x32.pmd"), 4));
+        Assert.Contains("diffuse : { 0.300000 ,", Entry(mod, "vehicle/bus/ets2u_signs/led_128x32_glow.mat"));
+
+        var plain = Mod(new BusDisplaySettings { Enabled = true, ModelSigns = true, ModelSignGlow = false });
+        Assert.Equal(2, BitConverter.ToInt32(Bytes(plain, "vehicle/bus/ets2u_signs/volvo_128x32.pmg"), 4));
+        Assert.Null(plain.GetEntry("vehicle/bus/ets2u_signs/led_128x32_glow.mat"));
     }
 
     static byte[] Bytes(ZipArchive mod, string path)

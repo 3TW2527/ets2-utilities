@@ -28,6 +28,9 @@ public sealed class BusDisplaySettings
     /// </summary>
     public bool ModelSigns { get; set; }
 
+    /// <summary>The LED signs' gaps between lit LEDs glow dimly, so they stay sharp from afar.</summary>
+    public bool ModelSignGlow { get; set; } = true;
+
     // ---------- static: the fallback ----------
 
     public StaticDisplay Static { get; set; } = StaticDisplay.None;
@@ -481,7 +484,7 @@ public static class BusDisplay
         foreach (var (path, bytes) in DisplayFiles.Picture(PictureFolder, name, picture, nearest: true))
             files[path] = bytes;
         if (s.ModelSigns)
-            foreach (var (path, bytes) in Display.ModelSigns.Files())
+            foreach (var (path, bytes) in Display.ModelSigns.Files(s.ModelSignGlow))
                 files[path] = bytes;
         return files;
     }

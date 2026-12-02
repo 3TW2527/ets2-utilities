@@ -45,10 +45,16 @@ public static class ModelSigns
     /// </summary>
     static double Pitch(SignModel.Family family, Size s) => family == SignModel.Volvo && s.H >= 32 ? 0.009 : 0.010;
 
-    /// <summary>The mod's files for the model signs: models, materials, textures and the accessories.</summary>
-    public static Dictionary<string, byte[]> Files()
+    /// <summary>How bright the glow between lit LEDs is, against the LEDs themselves.</summary>
+    public const double GlowLevel = 0.3;
+
+    /// <summary>
+    /// The mod's files for the model signs: models, materials, textures and the accessories. With
+    /// <paramref name="glow"/>, the gaps between lit LEDs glow dimly (see <see cref="SignModel.Options.Glow"/>).
+    /// </summary>
+    public static Dictionary<string, byte[]> Files(bool glow = true)
     {
-        var options = new SignModel.Options(0, Dot: 0.8, Square: false, FlipU: false, FlipV: false, Dy: 0, Dz: 0);
+        var options = new SignModel.Options(0, Dot: 0.8, Square: false, FlipU: false, FlipV: false, Dy: 0, Dz: 0, Glow: glow);
         var files = new Dictionary<string, byte[]>
         {
             // The backing: dark chrome, as the stock Volvo sign's frame.
@@ -62,12 +68,14 @@ public static class ModelSigns
         {
             var s = Sizes[slot];
             var led = "led_" + s.Tag;
-            // The stock sign's LED material (unlit, glows at night), on our texture.
-            files[Dir + led + ".mat"] = Encoding.ASCII.GetBytes(
-                "effect : \"eut2.unlit.tex.rfx\" {\n\tdiffuse : { 1.000000 , 1.000000 , 1.000000 }\n" +
+            // The stock sign's LED material (unlit, glows at night), on our texture; the glow is the same, dimmed.
+            string Mat(double level) => FormattableString.Invariant(
+                $"effect : \"eut2.unlit.tex.rfx\" {{\n\tdiffuse : {{ {level:F6} , {level:F6} , {level:F6} }}\n") +
                 "\tluminance_night : 10.000000\n\tluminance_output : 10000.000000\n" +
                 $"\ttexture : \"texture_base\" {{\n\t\tsource : \"{led}.tobj\"\n" +
-                "\t\tu_address : clamp\n\t\tv_address : clamp\n\t\tmag_filter : nearest\n\t\tmin_filter : nearest\n\t\tmip_filter : none\n\t}\n}\n");
+                "\t\tu_address : clamp\n\t\tv_address : clamp\n\t\tmag_filter : nearest\n\t\tmin_filter : nearest\n\t\tmip_filter : none\n\t}\n}\n";
+            files[Dir + led + ".mat"] = Encoding.ASCII.GetBytes(Mat(1));
+            if (glow) files[Dir + led + "_glow.mat"] = Encoding.ASCII.GetBytes(Mat(GlowLevel));
             files[Dir + led + ".tobj"] = DisplayFiles.Tobj(Dir + led + ".dds");
             var blank = new SignBitmap(s.W, s.TexH, LedDots.Unlit);
             var m = Marker(slot);
@@ -78,7 +86,9 @@ public static class ModelSigns
             {
                 var model = $"{family.Name}_{s.Tag}";
                 files[Dir + model + ".pmg"] = SignModel.Pmg(family, s.W, s.H, s.TexH, options with { PitchM = Pitch(family, s) });
-                files[Dir + model + ".pmd"] = SignModel.Pmd("/" + Dir + "back.mat", "/" + Dir + led + ".mat");
+                files[Dir + model + ".pmd"] = glow
+                    ? SignModel.Pmd("/" + Dir + "back.mat", "/" + Dir + led + ".mat", "/" + Dir + led + "_glow.mat")
+                    : SignModel.Pmd("/" + Dir + "back.mat", "/" + Dir + led + ".mat");
                 // MAN and Scania show the sign from the cab too: the same model, as the stock interior models
                 // share the exterior ones' coordinates. The Volvo's sign sits in a closed box the cab can't see.
                 var interior = family == SignModel.Volvo ? "" : $"\tinterior_model: \"/{Dir}{model}.pmd\"\n";

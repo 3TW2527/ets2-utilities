@@ -18,7 +18,9 @@ namespace Ets2u.App;
 /// (one LED colour), <c>fit=fit|fill|stretch</c>. Each sign draws it at its own size.</item>
 /// <item><c>POST /display/text</c>: body = the text (UTF-8); a second line becomes the smaller row.</item>
 /// <item><c>POST /display/preset/{name}</c>: a gallery picture.</item>
-/// <item><c>DELETE /display</c>: wash the override off.</item>
+/// <item><c>POST /display/pages</c>: pictures of one sign size that take turns; JSON body
+/// <c>{"pages": [{"image": "&lt;base64 PNG&gt;", "seconds": 6}, ...], "led": "FFCC00", "fit": "fit"}</c> (led and fit optional).</item>
+/// <item><c>DELETE /display</c>: wash the override off; <c>?size=128x32</c> washes only that size.</item>
 /// </list>
 /// TcpListener rather than HttpListener: no URL reservation or admin rights needed.
 /// </summary>
@@ -65,7 +67,7 @@ public sealed class DisplayApi : IDisposable
             var (method, target, body) = await Read(stream);
             (status, reply) = Handle(method, target, body);
         }
-        catch (Exception ex) when (ex is IOException or FormatException or InvalidOperationException or NotSupportedException or ArgumentException or FileFormatException)
+        catch (Exception ex) when (ex is IOException or FormatException or InvalidOperationException or NotSupportedException or ArgumentException or FileFormatException or JsonException)
         {
             (status, reply) = (400, Json(new { ok = false, error = ex.Message }));
         }
@@ -107,7 +109,21 @@ public sealed class DisplayApi : IDisposable
                 _live.ShowText(lines[0].Trim(), lines.Length > 1 ? lines[1].Trim() : null);
                 return (200, Json(new { ok = true }));
             }
+            case ("POST", "/display/pages"):
+            {
+                var request = JsonSerializer.Deserialize<PagesRequest>(body, new JsonSerializerOptions { PropertyNameCaseInsensitive = true })
+                              ?? throw new FormatException("Send the pages as JSON.");
+                if (request.Pages is not { Length: > 0 }) throw new FormatException("Send at least one page: {\"pages\": [{\"image\": \"<base64 PNG>\", \"seconds\": 6}]}.");
+                var pictures = System.Windows.Application.Current.Dispatcher.Invoke(() =>
+                    request.Pages.Select((p, i) => DisplayPictures.Decode(new MemoryStream(Convert.FromBase64String(
+                        p.Image ?? throw new FormatException($"Page {i + 1} has no image."))))).ToArray());
+                var style = _settings().OverrideStyle.Clone();
+                if (!string.IsNullOrWhiteSpace(request.Led)) style.LedColor = request.Led;
+                if (!string.IsNullOrWhiteSpace(request.Fit)) style.Fit = Enum.Parse<SignFit>(request.Fit, ignoreCase: true);
+                return (200, Json(new { ok = true, said = _live.ShowPages(pictures, request.Pages.Select(p => p.Seconds ?? 6).ToArray(), style) }));
+            }
             case ("DELETE", "/display"):
+                if (query.TryGetValue("size", out var size)) return (200, Json(new { ok = true, said = _live.Clear(size) }));
                 _live.Clear();
                 return (200, Json(new { ok = true }));
         }
@@ -119,7 +135,7 @@ public sealed class DisplayApi : IDisposable
             if (preset is null) return (404, Json(new { ok = false, error = $"No override picture nicknamed \"{name}\"." }));
             return (200, Json(new { ok = true, said = _live.ShowPreset(preset, settings.OverrideStyle) }));
         }
-        return (404, Json(new { ok = false, error = "Unknown request. See GET /status, POST /display/image, /display/text, /display/preset/{name}, DELETE /display." }));
+        return (404, Json(new { ok = false, error = "Unknown request. See GET /status, POST /display/image, /display/pages, /display/text, /display/preset/{name}, DELETE /display." }));
     }
 
     static async Task<(string Method, string Target, byte[] Body)> Read(NetworkStream stream)
@@ -144,6 +160,10 @@ public sealed class DisplayApi : IDisposable
     }
 
     static string Json(object value) => JsonSerializer.Serialize(value);
+
+    /// <summary>The body of <c>POST /display/pages</c>.</summary>
+    sealed record PagesRequest(PageItem[]? Pages, string? Led, string? Fit);
+    sealed record PageItem(string? Image, double? Seconds);
 
     public void Dispose()
     {

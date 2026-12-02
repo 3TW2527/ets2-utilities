@@ -11,7 +11,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <AssemblyName>ets2u</AssemblyName>
-    <Version>0.17.1</Version>
+    <Version>0.17.2</Version>
+    <ApplicationIcon>ets2u.ico</ApplicationIcon>
   </PropertyGroup>
 
   <!-- Ship the speed plugin next to the exe when it's been built. -->
