@@ -86,7 +86,6 @@ public partial class MainWindow : Window
             _alerts?.Close();
             _light?.Close();
             _gMeter?.Close();
-            _openmatics?.Close();
             _hub?.Dispose();
             // Puts the game's display template back before the app goes.
             StopLive();
@@ -105,7 +104,6 @@ public partial class MainWindow : Window
         RefreshHud();
         RefreshLimiter();
         RefreshDriving();
-        RefreshOpenmatics();
         RefreshTrip();
         RefreshBusDisplay();
         RefreshLiveries();
@@ -443,6 +441,7 @@ public partial class MainWindow : Window
         CornerBox.SelectedValue = s.OverlayCorner;
         ScaleSlider.Value = s.OverlayScale;
         LimitBox.IsChecked = s.OverlayShowLimit;
+        LimiterLineBox.IsChecked = s.OverlayShowLimiter;
         OverlayStatus.Text = s.SpeedOverlay
             ? "Overlay on. It appears once you're driving, and hides while the game is paused or closed."
             : "Overlay off.";
@@ -506,6 +505,7 @@ public partial class MainWindow : Window
         s.OverlayCorner = CornerBox.SelectedValue is OverlayCorner c ? c : OverlayCorner.TopRight;
         s.OverlayScale = Math.Round(ScaleSlider.Value, 1);
         s.OverlayShowLimit = LimitBox.IsChecked == true;
+        s.OverlayShowLimiter = LimiterLineBox.IsChecked == true;
         s.Save();
         UpdateOverlay();
         return s.SpeedOverlay ? "Speed overlay on." : "Speed overlay off.";
@@ -536,9 +536,9 @@ public partial class MainWindow : Window
             _alerts = null;
         }
 
-        if ((s.CoachAlerts || s.TruckAlerts) && s.TrafficLight)
+        if (AlertPanelOverlay.Wanted(s))
         {
-            _light ??= new TrafficLightOverlay(s, Hub);
+            _light ??= new AlertPanelOverlay(s, Hub);
             _light.Apply(s);
         }
         else
@@ -546,8 +546,6 @@ public partial class MainWindow : Window
             _light?.Close();
             _light = null;
         }
-
-        UpdateOpenmaticsOverlay();
 
         if (s.GForceMeter)
         {
@@ -575,7 +573,7 @@ public partial class MainWindow : Window
     // ---------- Driving ----------
 
     DrivingAlertsOverlay? _alerts;
-    TrafficLightOverlay? _light;
+    AlertPanelOverlay? _light;
     GForceMeter? _gMeter;
     TelemetryHub? _hub;
 
@@ -665,16 +663,23 @@ public partial class MainWindow : Window
         TrafficLightFlashBox.SelectedValue = AlertLight.FlashSpeeds.Contains(s.TrafficLightFlashMs) ? s.TrafficLightFlashMs : 250;
         TrafficLightHoldBox.ItemsSource = AlertLight.HoldSeconds;
         TrafficLightHoldBox.SelectedItem = AlertLight.HoldSeconds.Contains(s.TrafficLightHoldSeconds) ? s.TrafficLightHoldSeconds : 4;
+        RefreshOpenmatics();
         AlertsStatus.Text = DescribeAlerts(s);
     }
 
-    static string DescribeAlerts(AppSettings s) => (s.CoachAlerts, s.TruckAlerts) switch
+    static string DescribeAlerts(AppSettings s)
     {
-        (true, true) => "Alerts on in coaches and trucks. They appear while you drive, and hide while the game is paused or closed.",
-        (true, false) => "Alerts on in coaches only.",
-        (false, true) => "Alerts on in trucks only.",
-        _ => "Alerts off.",
-    };
+        static string Where(bool coach, bool truck) => (coach, truck) switch
+        {
+            (true, true) => "on in coaches and trucks",
+            (true, false) => "on in coaches only",
+            (false, true) => "on in trucks only",
+            _ => "off",
+        };
+        var any = s.CoachAlerts || s.TruckAlerts || s.Openmatics.Wanted;
+        return $"GreenRoad style {Where(s.CoachAlerts, s.TruckAlerts)}; Openmatics style {Where(s.Openmatics.Coaches, s.Openmatics.Trucks)}." +
+               (any ? " They appear while you drive, and hide while the game is paused or closed." : "");
+    }
 
     (TextBox Yellow, TextBox Red, string Name)[] ThresholdBoxes(bool coach) => coach
         ? [(CoachAccelYellowBox, CoachAccelRedBox, "Coach acceleration"), (CoachBrakeYellowBox, CoachBrakeRedBox, "Coach braking"),
@@ -750,6 +755,7 @@ public partial class MainWindow : Window
         s.TrafficLightEvents = TrafficLightEventsBox.SelectedValue is LightEvents events ? events : LightEvents.Flash;
         s.TrafficLightFlashMs = TrafficLightFlashBox.SelectedValue is int flash ? flash : 250;
         s.TrafficLightHoldSeconds = TrafficLightHoldBox.SelectedItem is int hold ? hold : 4;
+        s.Openmatics = ReadOpenmatics();
         s.Save();
         UpdateOverlay();
         return DescribeAlerts(s);

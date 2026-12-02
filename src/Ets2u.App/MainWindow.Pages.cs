@@ -56,12 +56,12 @@ public partial class MainWindow
             [CoachTab] = (s.CoachLimits is not null || s.CoachIgnored != default || s.CoachFullSatisfaction, false),
             [HudTab] = (s.MapPositionEnabled, false),
             [LimiterTab] = (s.SpeedLimiter.Wanted, false),
-            [BusDisplayTab] = (BusDisplay.Wanted(s.BusDisplay), false),
+            // The LED signs are drawn by the plugin.
+            [BusDisplayTab] = (BusDisplay.Wanted(s.BusDisplay), s.BusDisplay.ModelSigns),
             [LiveryTab] = (s.LiveryPack.Enabled, false),
             [OptionalTab] = (s.OptionalMods.Mods.Any(m => m.Source.Included), false),
             [OverlayTab] = (s.SpeedOverlay, true),
-            [AlertsTab] = (s.CoachAlerts || s.TruckAlerts, true),
-            [OpenmaticsTab] = (s.Openmatics.Wanted, true),
+            [AlertsTab] = (s.CoachAlerts || s.TruckAlerts || s.Openmatics.Wanted, true),
             [TripTab] = (s.RecordJobs, true),
         };
         foreach (var tab in Nav.Items.OfType<TabItem>().Where(t => t.Tag as string != "group"))
@@ -134,10 +134,12 @@ public partial class MainWindow
             ModRowFor(SpeedLimiter.Mod, "Speed limiter", LimiterTab),
             ModRowFor(BusDisplay.Mod, "Destination display", BusDisplayTab),
             LiveryPackRow(),
-            .. OptionalRows(),
-            new("Telemetry plugin", "Plugin", PluginInstaller.FileName, DescribePlugin() + " Used by: speed overlay, driving alerts, traffic light, driver panel, trip and coach job summaries.", OverlayTab),
+            new("Telemetry plugin", "Plugin", PluginInstaller.FileName, DescribePlugin() + " Used by: the LED destination signs, speed overlay, driving alerts, Driving view, trip and job summaries.", OverlayTab),
         ];
         ModsGrid.ItemsSource = rows;
+        var copies = OptionalRows().ToList();
+        OptionalCopiesGrid.ItemsSource = copies;
+        OptionalCopiesHeading.Visibility = OptionalCopiesGrid.Visibility = copies.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         RefreshNav();
         RefreshSteps();
     }
@@ -180,12 +182,12 @@ public partial class MainWindow
             state = (_app.OptionalOutdated(m) ? "The original changed since it was built. " : "") +
                     (active.Count == 0 ? "Not enabled in any profile yet." : "Enabled in: " + string.Join(", ", active) + ".");
         }
-        return new ModRow("Optional: " + m.Source.Name, "Mod", spec.FileName, state, OptionalTab);
+        return new ModRow(m.Source.Name, "Copy", spec.FileName, state, OptionalTab);
     });
 
     void ModsGrid_DoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
-        if (ModsGrid.SelectedItem is ModRow row) Nav.SelectedItem = row.Page;
+        if ((sender as DataGrid)?.SelectedItem is ModRow row) Nav.SelectedItem = row.Page;
     }
 
     void RebuildAll_Click(object sender, RoutedEventArgs e)

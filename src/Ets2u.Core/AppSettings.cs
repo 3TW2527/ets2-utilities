@@ -31,6 +31,8 @@ public sealed class AppSettings
     public OverlayCorner OverlayCorner { get; set; } = OverlayCorner.TopRight;
     public double OverlayScale { get; set; } = 1;
     public bool OverlayShowLimit { get; set; } = true;
+    /// <summary>The speed overlay also shows the Speed limiter page's limit for the vehicle being driven.</summary>
+    public bool OverlayShowLimiter { get; set; } = true;
     /// <summary>OMSI-style mouse driving, done by the plugin (it reads mouse_drive.ini).</summary>
     public bool MouseDrive { get; set; }
     public MouseToggle MouseToggle { get; set; } = MouseToggle.F8;
@@ -67,7 +69,7 @@ public sealed class AppSettings
     /// <summary>How long after an event ends the light keeps showing it (the cards always stay 4 s).</summary>
     public int TrafficLightHoldSeconds { get; set; } = 4;
 
-    /// <summary>The Openmatics-style driver panel (four lights: high revs, speeding, idling, hard braking).</summary>
+    /// <summary>The Openmatics-style alert icons (high revs, speeding, idling, hard braking), on the Driving alerts page.</summary>
     public Telemetry.OpenmaticsSettings Openmatics { get; set; } = new();
 
     /// <summary>Looks for a newer release on GitHub when the app starts.</summary>

@@ -36,9 +36,12 @@ public sealed class SpeedLimiterSettings
 /// <summary>
 /// Sets the speed the game's limiter holds (the "Speed limiter" switch in its gameplay options).
 ///
-/// Trucks: def/game_data.sii has no truck_speed_limit, so the game uses its own 90 km/h; adding the key
-/// changes it for every truck (the Workshop's "120 km/h speed limit" mods do just this). Coaches: each coach
-/// interior sets speed_limiter_value: 100, and game_data also takes a bus_speed_limit; the mod sets both.
+/// Tested in 1.62 with lab mods:
+/// - Trucks: def/game_data.sii has no truck_speed_limit, so the game uses its own 90 km/h; adding the key
+///   changes it for every truck (the Workshop's "120 km/h speed limit" mods do just this). A
+///   speed_limiter_value in a truck interior does nothing.
+/// - Coaches: each coach interior sets speed_limiter_value: 100, and that's what counts; a bus_speed_limit
+///   in game_data (the executable knows the name) is ignored.
 /// One small mod either way: disabling it puts every limit back.
 /// </summary>
 public static class SpeedLimiter
@@ -46,7 +49,6 @@ public static class SpeedLimiter
     public const string GameDataPath = "def/game_data.sii";
     const string GameDataUnit = "game_data";
     public const string TruckKey = "truck_speed_limit";
-    public const string BusKey = "bus_speed_limit";
     public const string InteriorKey = "speed_limiter_value";
 
     /// <summary>The coach interiors in 1.62's dlc_bus.scs; one a later game drops is skipped.</summary>
@@ -70,15 +72,14 @@ public static class SpeedLimiter
 
     static string Number(double kmh) => Math.Round(kmh, 1).ToString("0.#", CultureInfo.InvariantCulture);
 
-    /// <summary>game_data with the truck and/or coach limit added (or changed, if a game update adds the key).</summary>
+    /// <summary>game_data with the truck limit added (or changed, if a game update adds the key).</summary>
     public static byte[] BuildGameData(byte[] stock, SpeedLimiterSettings s)
     {
-        if (!s.Wanted) return stock;
+        if (!s.TruckEnabled) return stock;
         var doc = SiiDocument.Parse(stock);
         var unit = doc.FindUnit(GameDataUnit) ?? throw new FormatException($"No {GameDataUnit} unit in {GameDataPath}.");
         var add = new List<(string Key, string Value)>();
-        if (s.TruckEnabled) add.Add((TruckKey, Number(s.Truck.Kmh)));
-        if (s.CoachEnabled) add.Add((BusKey, Number(s.Coach.Kmh)));
+        add.Add((TruckKey, Number(s.Truck.Kmh)));
         add.RemoveAll(a => doc.SetValue(unit, a.Key, a.Value));
         if (add.Count == 0) return doc.ToBytes();
         // New keys go straight after the unit's opening brace, so the rest of the file stays as the game has it.
@@ -103,8 +104,7 @@ public static class SpeedLimiter
     public static Dictionary<string, byte[]> Files(IGameFiles game, SpeedLimiterSettings s)
     {
         var files = new Dictionary<string, byte[]>();
-        if (!s.Wanted) return files;
-        files[GameDataPath] = BuildGameData(game.Read(GameDataPath), s);
+        if (s.TruckEnabled) files[GameDataPath] = BuildGameData(game.Read(GameDataPath), s);
         if (s.CoachEnabled)
             foreach (var path in CoachInteriors)
                 if (game.TryRead(path) is { } stock && BuildInterior(stock, s.Coach.Kmh) is { } changed)

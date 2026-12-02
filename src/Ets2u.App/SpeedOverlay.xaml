@@ -11,6 +11,7 @@
         <StackPanel>
             <TextBlock x:Name="SpeedLine" Foreground="White" FontSize="22" FontWeight="SemiBold" Text="0 km/h · 0 mph"/>
             <TextBlock x:Name="LimitLine" Foreground="#FFD7DCE2" FontSize="13" Margin="0,2,0,0"/>
+            <TextBlock x:Name="LimiterLine" Foreground="#FFD7DCE2" FontSize="13" Margin="0,2,0,0" Visibility="Collapsed"/>
         </StackPanel>
     </Border>
 </Window>

@@ -228,6 +228,10 @@ public static class SpeedText
     public static string Format(float speedMs) =>
         string.Create(CultureInfo.InvariantCulture, $"{Kmh(speedMs)} km/h · {Mph(speedMs)} mph");
 
+    /// <summary>"Limiter 110 km/h · 68 mph": the speed the speed limiter holds.</summary>
+    public static string FormatLimiter(double kmh) =>
+        string.Create(CultureInfo.InvariantCulture, $"Limiter {Math.Round(kmh)} km/h · {Math.Round(kmh / 1.609344)} mph");
+
     /// <summary>"Limit 80 km/h · 50 mph", or null when there's no limit.</summary>
     public static string? FormatLimit(float limitMs) =>
         limitMs <= 0.1f ? null : string.Create(CultureInfo.InvariantCulture, $"Limit {Kmh(limitMs)} km/h · {Mph(limitMs)} mph");

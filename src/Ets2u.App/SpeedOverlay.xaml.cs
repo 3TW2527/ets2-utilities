@@ -37,6 +37,7 @@ public partial class SpeedOverlay : Window
         // rebuilt by Windows each time, which is what made the overlay stutter.
         SpeedLine.MinWidth = Widest(SpeedLine, SpeedText.Format(88.8f));
         LimitLine.MinWidth = Widest(LimitLine, SpeedText.FormatLimit(88.8f)!);
+        LimiterLine.MinWidth = Widest(LimiterLine, SpeedText.FormatLimiter(188.8));
         Place();
     }
 
@@ -72,6 +73,15 @@ public partial class SpeedOverlay : Window
         SetText(LimitLine, limit ?? "");
         var visibility = limit is null ? Visibility.Collapsed : Visibility.Visible;
         if (LimitLine.Visibility != visibility) LimitLine.Visibility = visibility;
+        // The speed the app's Speed limiter mod sets for this vehicle (the game's switch must be on too).
+        var l = _settings.SpeedLimiter;
+        var coach = _hub.Current.Coach;
+        var limiter = _settings.OverlayShowLimiter && (coach ? l.CoachEnabled : l.TruckEnabled)
+            ? SpeedText.FormatLimiter((coach ? l.Coach : l.Truck).Kmh)
+            : null;
+        SetText(LimiterLine, limiter ?? "");
+        visibility = limiter is null ? Visibility.Collapsed : Visibility.Visible;
+        if (LimiterLine.Visibility != visibility) LimiterLine.Visibility = visibility;
         if (!IsVisible) Show();
     }
 

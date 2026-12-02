@@ -4,10 +4,10 @@ namespace Ets2u.Core.Telemetry;
 public enum OpenmaticsBeep { Off, NewLight, WhileLit }
 
 /// <summary>
-/// The Openmatics panel's rules. The defaults are the ones in the OMSI Volvo/Wright buses' openmatics.osc:
-/// high revs above 2000 rpm with the throttle past 80% (off below 1700 rpm), speeding above 71 km/h,
-/// idling after 10 minutes off the throttle with the engine on, and hard braking past 70% of the brake
-/// above 10 km/h (off below 30%).
+/// The Openmatics-style icons' rules (an imitation of how that in-cab unit signals events; not affiliated).
+/// Defaults: high revs above 2000 rpm with the throttle past 80% (off below 1700 rpm), speeding above
+/// 71 km/h, idling after 10 minutes off the throttle with the engine on, and hard braking past 70% of the
+/// brake above 10 km/h (off below 30%).
 /// </summary>
 public sealed class OpenmaticsSettings
 {
@@ -19,11 +19,11 @@ public sealed class OpenmaticsSettings
     public double RevsOffRpm { get; set; } = 1700;
 
     public double SpeedKmh { get; set; } = 71;
-    /// <summary>Not in the original: speeding from the road's limit (as the Speeding alert counts it) instead of a fixed speed.</summary>
+    /// <summary>Speeding from the road's limit (as the Speeding alert counts it) instead of a fixed speed.</summary>
     public bool SpeedFromRoad { get; set; }
 
     public double IdleMinutes { get; set; } = 10;
-    /// <summary>Not in the original, which also counts coasting off the throttle: idling only while standing still.</summary>
+    /// <summary>Idling only while standing still (by default coasting off the throttle counts too).</summary>
     public bool IdleOnlyStopped { get; set; }
 
     public double BrakeOn { get; set; } = 0.7;
@@ -31,12 +31,10 @@ public sealed class OpenmaticsSettings
     public double BrakeMinKmh { get; set; } = 10;
 
     public OpenmaticsBeep Beep { get; set; } = OpenmaticsBeep.NewLight;
-    public OverlayCorner Corner { get; set; } = OverlayCorner.BottomRight;
-    public double Scale { get; set; } = 1;
 
     public bool Wanted => Coaches || Trucks;
 
-    /// <summary>The original's rules (the switches and where it shows are kept).</summary>
+    /// <summary>The default rules (the switches and the beep are kept).</summary>
     public void ResetRules()
     {
         var d = new OpenmaticsSettings();
@@ -59,7 +57,7 @@ public sealed class OpenmaticsSettings
     }
 }
 
-/// <summary>The panel's four lights, left to right as on the unit.</summary>
+/// <summary>The icons' lights, left to right as on the unit.</summary>
 public readonly record struct OpenmaticsLights(bool Revs, bool Speeding, bool Idling, bool Braking)
 {
     public bool Any => Revs || Speeding || Idling || Braking;
@@ -70,7 +68,7 @@ public readonly record struct OpenmaticsLights(bool Revs, bool Speeding, bool Id
 }
 
 /// <summary>
-/// Works the four lights out frame by frame, the way openmatics.osc does: revs and braking switch on past
+/// Works the lights out frame by frame: revs and braking switch on past
 /// one point and off below a lower one; speeding is on while over; idling counts real seconds off the
 /// throttle with the engine running and resets as soon as the throttle moves.
 /// </summary>

@@ -198,22 +198,50 @@
                                            Text="The app looks at its latest release on GitHub. Update now downloads it, checks it against the release's SHA-256, closes the app, puts the new files in place and starts it again. Your settings and backups stay. If the plugin is installed, it's updated too the next time the app starts with ETS2 closed."/>
                         </WrapPanel>
                     </StackPanel>
-                    <DataGrid x:Name="ModsGrid" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
-                              GridLinesVisibility="Horizontal" CanUserAddRows="False" SelectionMode="Single"
-                              MouseDoubleClick="ModsGrid_DoubleClick" Margin="0,8,0,0">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="Feature" Binding="{Binding Name}" Width="170"/>
-                            <DataGridTextColumn Header="Kind" Binding="{Binding Kind}" Width="60"/>
-                            <DataGridTextColumn Header="File" Binding="{Binding File}" Width="210"/>
-                            <DataGridTextColumn Header="State" Binding="{Binding State}" Width="*">
-                                <DataGridTextColumn.ElementStyle>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="TextWrapping" Value="Wrap"/>
-                                    </Style>
-                                </DataGridTextColumn.ElementStyle>
-                            </DataGridTextColumn>
-                        </DataGrid.Columns>
-                    </DataGrid>
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <local:Heading Text="What the app makes"
+                                       Info="Every mod and plugin this app builds from the game's own files and your settings. Double-click a row to open its page."/>
+                        <DataGrid x:Name="ModsGrid" Grid.Row="1" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
+                                  GridLinesVisibility="Horizontal" CanUserAddRows="False" SelectionMode="Single"
+                                  MouseDoubleClick="ModsGrid_DoubleClick">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Feature" Binding="{Binding Name}" Width="170"/>
+                                <DataGridTextColumn Header="Kind" Binding="{Binding Kind}" Width="60"/>
+                                <DataGridTextColumn Header="File" Binding="{Binding File}" Width="210"/>
+                                <DataGridTextColumn Header="State" Binding="{Binding State}" Width="*">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="TextWrapping" Value="Wrap"/>
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <local:Heading x:Name="OptionalCopiesHeading" Grid.Row="2" Text="Optional copies of your mods"
+                                       Info="Copies of other people's mods with mp_mod_optional added, made on the Make optional page. Double-click a row to open it."/>
+                        <DataGrid x:Name="OptionalCopiesGrid" Grid.Row="3" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
+                                  GridLinesVisibility="Horizontal" CanUserAddRows="False" SelectionMode="Single" MaxHeight="220"
+                                  MouseDoubleClick="ModsGrid_DoubleClick">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Mod" Binding="{Binding Name}" Width="170"/>
+                                <DataGridTextColumn Header="Kind" Binding="{Binding Kind}" Width="60"/>
+                                <DataGridTextColumn Header="File" Binding="{Binding File}" Width="210"/>
+                                <DataGridTextColumn Header="State" Binding="{Binding State}" Width="*">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="TextWrapping" Value="Wrap"/>
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
                 </DockPanel>
             </TabItem>
 
@@ -242,7 +270,7 @@
             </TabItem>
 
             <!-- ================= MODS ================= -->
-            <TabItem Header="MODS" Tag="group" IsEnabled="False" Focusable="False"/>
+            <TabItem Header="GAME MODS" Tag="group" IsEnabled="False" Focusable="False"/>
 
             <TabItem x:Name="NoDamageTab" Header="No damage">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -368,6 +396,49 @@
                 </ScrollViewer>
             </TabItem>
 
+            <TabItem x:Name="LimiterTab" Header="Speed limiter">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Style="{StaticResource Page}">
+                        <local:PageHeader Title="Speed limiter" Subtitle="The speed the game's speed limiter holds, for trucks and coaches." Needs="Mod"
+                                          Info="Mod: ets2u_limiter. It only holds you back with the speed limiter switched on in the game's gameplay options. Trucks: the game holds every truck at 90 km/h; the mod adds truck_speed_limit to the game's def/game_data.sii, as the Workshop's 120 km/h mods do. Coaches: each coach interior holds 100 km/h; the mod changes the 5 coach interiors. Disable the mod in Mod Manager and every limit is the game's own again. World of Trucks jobs stay at 90 km/h whatever you pick."/>
+
+                        <local:Heading Text="Limits"
+                                       Info="Pick a common limit, or type your own in km/h or mph (mph is turned into km/h for the game: 56 mph is 90.1 km/h). An unticked vehicle keeps the game's own limit: 90 km/h for trucks, 100 km/h for coaches."/>
+                        <Grid Margin="0,4,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="120"/>
+                                <ColumnDefinition Width="190"/>
+                                <ColumnDefinition Width="80"/>
+                                <ColumnDefinition Width="80"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition/>
+                                <RowDefinition/>
+                                <RowDefinition/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Grid.Column="1" Text="Common limits" Foreground="#5A5A5A"/>
+                            <TextBlock Grid.Column="2" Grid.ColumnSpan="2" Text="Speed" Foreground="#5A5A5A"/>
+                            <CheckBox x:Name="LimiterTruckBox" Grid.Row="1" Content="Trucks" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="LimiterTruckPreset" Grid.Row="1" Grid.Column="1" Margin="0,3,8,3" SelectionChanged="LimiterPreset_Changed"/>
+                            <TextBox x:Name="LimiterTruckValue" Grid.Row="1" Grid.Column="2" Margin="0,3,8,3" TextChanged="LimiterValue_Changed"/>
+                            <ComboBox x:Name="LimiterTruckUnit" Grid.Row="1" Grid.Column="3" Margin="0,3,8,3" SelectionChanged="LimiterValue_Changed"/>
+                            <CheckBox x:Name="LimiterCoachBox" Grid.Row="2" Content="Coaches" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="LimiterCoachPreset" Grid.Row="2" Grid.Column="1" Margin="0,3,8,3" SelectionChanged="LimiterPreset_Changed"/>
+                            <TextBox x:Name="LimiterCoachValue" Grid.Row="2" Grid.Column="2" Margin="0,3,8,3" TextChanged="LimiterValue_Changed"/>
+                            <ComboBox x:Name="LimiterCoachUnit" Grid.Row="2" Grid.Column="3" Margin="0,3,8,3" SelectionChanged="LimiterValue_Changed"/>
+                        </Grid>
+                        <TextBlock Style="{StaticResource Must}" Text="Switch on the speed limiter in the game's options. Turn off other speed limit mods: only one can win."/>
+
+                        <Border Style="{StaticResource ApplyBar}">
+                            <StackPanel>
+                                <Button Content="Apply" Click="ApplyLimiter_Click" HorizontalAlignment="Left"/>
+                                <TextBlock x:Name="LimiterStatus" Style="{StaticResource Status}" Margin="0,6,0,0"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
             <TabItem x:Name="HudTab" Header="HUD">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Style="{StaticResource Page}">
@@ -393,52 +464,11 @@
                 </ScrollViewer>
             </TabItem>
 
-            <TabItem x:Name="LimiterTab" Header="Speed limiter">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel Style="{StaticResource Page}">
-                        <local:PageHeader Title="Speed limiter" Subtitle="The speed the game's speed limiter holds, for trucks and for coaches." Needs="Mod"
-                                          Info="Mod: ets2u_limiter. Trucks: the game holds every truck at 90 km/h; the mod adds truck_speed_limit to def/game_data.sii, which changes it for every truck (the same way the Workshop's 120 km/h mods work). Coaches: each coach interior holds 100 km/h; the mod changes those 5 interiors and adds bus_speed_limit to game_data. It's one small mod: disable it in Mod Manager and every limit is the game's own again."/>
-                        <TextBlock Style="{StaticResource Must}" Text="Switch on the speed limiter in the game's gameplay options, or nothing holds you back. World of Trucks jobs stay at 90 km/h whatever you pick."/>
 
-                        <local:Heading Text="Limits"
-                                       Info="Pick a common limit, or type your own in km/h or mph. mph limits are turned into km/h for the game (56 mph is 90.1 km/h). An unticked vehicle keeps the game's own limit: 90 km/h for trucks, 100 km/h for coaches."/>
-                        <Grid Margin="0,4,0,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="120"/>
-                                <ColumnDefinition Width="170"/>
-                                <ColumnDefinition Width="80"/>
-                                <ColumnDefinition Width="80"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition/>
-                                <RowDefinition/>
-                                <RowDefinition/>
-                            </Grid.RowDefinitions>
-                            <TextBlock Grid.Column="1" Text="Common limits" Foreground="#5A5A5A"/>
-                            <TextBlock Grid.Column="2" Grid.ColumnSpan="2" Text="Speed" Foreground="#5A5A5A"/>
-                            <CheckBox x:Name="LimiterTruckBox" Grid.Row="1" Content="Trucks" VerticalAlignment="Center"/>
-                            <ComboBox x:Name="LimiterTruckPreset" Grid.Row="1" Grid.Column="1" Margin="0,3,8,3" SelectionChanged="LimiterPreset_Changed"/>
-                            <TextBox x:Name="LimiterTruckValue" Grid.Row="1" Grid.Column="2" Margin="0,3,8,3" TextChanged="LimiterValue_Changed"/>
-                            <ComboBox x:Name="LimiterTruckUnit" Grid.Row="1" Grid.Column="3" Margin="0,3,8,3" SelectionChanged="LimiterValue_Changed"/>
-                            <TextBlock x:Name="LimiterTruckKmh" Grid.Row="1" Grid.Column="4" Style="{StaticResource Note}" VerticalAlignment="Center"/>
-                            <CheckBox x:Name="LimiterCoachBox" Grid.Row="2" Content="Coaches" VerticalAlignment="Center"/>
-                            <ComboBox x:Name="LimiterCoachPreset" Grid.Row="2" Grid.Column="1" Margin="0,3,8,3" SelectionChanged="LimiterPreset_Changed"/>
-                            <TextBox x:Name="LimiterCoachValue" Grid.Row="2" Grid.Column="2" Margin="0,3,8,3" TextChanged="LimiterValue_Changed"/>
-                            <ComboBox x:Name="LimiterCoachUnit" Grid.Row="2" Grid.Column="3" Margin="0,3,8,3" SelectionChanged="LimiterValue_Changed"/>
-                            <TextBlock x:Name="LimiterCoachKmh" Grid.Row="2" Grid.Column="4" Style="{StaticResource Note}" VerticalAlignment="Center"/>
-                        </Grid>
-                        <TextBlock Style="{StaticResource Must}" Text="Turn off other speed limit mods (they replace the same game_data.sii file, so only one can win)."/>
+            <!-- The page to leave open on another screen while driving: figures, little text. It scales with the window. -->
 
-                        <Border Style="{StaticResource ApplyBar}">
-                            <StackPanel>
-                                <Button Content="Apply" Click="ApplyLimiter_Click" HorizontalAlignment="Left"/>
-                                <TextBlock x:Name="LimiterStatus" Style="{StaticResource Status}" Margin="0,6,0,0"/>
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
-                </ScrollViewer>
-            </TabItem>
+            <!-- ================= WHILE YOU DRIVE (the plugin) ================= -->
+            <TabItem Header="WHILE YOU DRIVE" Tag="group" IsEnabled="False" Focusable="False"/>
 
             <TabItem x:Name="BusDisplayTab" Header="Destination display">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -454,7 +484,6 @@
                             <TextBlock x:Name="BusPluginNote" VerticalAlignment="Center" Foreground="#5A5A5A" TextWrapping="Wrap" MaxWidth="640"/>
                             <Button x:Name="BusInstallPluginButton" Content="Install plugin" Click="InstallPlugin_Click" Margin="8,0,0,0" Padding="8,2"/>
                         </StackPanel>
-
 
                         <TabControl x:Name="BusPages" Margin="0,12,0,0">
                             <TabItem Header="Static display">
@@ -730,6 +759,645 @@
                 </ScrollViewer>
             </TabItem>
 
+            <TabItem x:Name="OverlayTab" Header="Speed overlay">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Style="{StaticResource Page}">
+                        <local:PageHeader Title="Speed overlay" Subtitle="Your speed in km/h and mph in a corner of the screen." Needs="Plugin|App open while driving|Borderless or windowed game"
+                                          Info="The game's dashboards have one speed field and the game picks its unit, so both units can't be shown there. Instead, a small plugin reads the truck's speed and this app shows it in both units in a corner of the screen. Minimised is fine. Exclusive fullscreen may hide it."/>
+                        <TextBlock x:Name="PluginStatus" Style="{StaticResource Status}"/>
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="InstallPluginButton" Content="Install plugin" Click="InstallPlugin_Click"/>
+                        </StackPanel>
+                        <CheckBox x:Name="OverlayBox" Content="Show the speed overlay" Margin="0,12,0,0"/>
+                        <Grid Margin="20,6,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="110"/>
+                                <ColumnDefinition Width="220"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition/>
+                                <RowDefinition/>
+                                <RowDefinition/>
+                                <RowDefinition/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="Corner" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="CornerBox" Grid.Column="1" Margin="0,3"/>
+                            <TextBlock Grid.Row="1" Text="Size" VerticalAlignment="Center"/>
+                            <Slider x:Name="ScaleSlider" Grid.Row="1" Grid.Column="1" Minimum="0.6" Maximum="3" Margin="0,4"/>
+                            <CheckBox x:Name="LimitBox" Grid.Row="2" Grid.ColumnSpan="2" Content="Also show the speed limit in both units" Margin="0,4"/>
+                            <StackPanel Grid.Row="3" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,4">
+                                <CheckBox x:Name="LimiterLineBox" Content="Also show the speed limiter's limit"/>
+                                <local:InfoTip Text="When the Speed limiter page sets a limit for the vehicle you're driving, the overlay shows it under the speed, in both units. The game's speed limiter switch must be on for it to hold you there."/>
+                            </StackPanel>
+                        </Grid>
+                        <Border Style="{StaticResource ApplyBar}">
+                            <StackPanel>
+                                <Button Content="Apply" Click="ApplyOverlay_Click" HorizontalAlignment="Left"/>
+                                <TextBlock x:Name="OverlayStatus" Style="{StaticResource Status}" Margin="0,6,0,0"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem x:Name="AlertsTab" Header="Driving alerts">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Style="{StaticResource Page}">
+                        <local:PageHeader Title="Driving alerts" Subtitle="Warnings while you drive, the way in-cab driver feedback units give them: GreenRoad style and Openmatics style."
+                                          Needs="Plugin|App open while driving|Borderless or windowed game"
+                                          Info="GreenRoad style: when the g-force of accelerating, braking or cornering reaches yellow or red, or you're speeding, it shows as a card and on a traffic light. Openmatics style: icons light red for high revs, speeding, idling and hard braking. Coaches and trucks each have their own switches; the app tells which you're driving. GreenRoad and Openmatics are trademarks of their owners. This app isn't made by, connected with or endorsed by either: it only imitates how their in-cab units show events, without their logos."/>
+                        <TextBlock x:Name="DrivingPluginStatus" Style="{StaticResource Status}"/>
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="InstallPluginButton2" Content="Install plugin" Click="InstallPlugin_Click"/>
+                        </StackPanel>
+
+                        <!-- MOUSE DRIVING DISABLED (see MainWindow.xaml.cs, plugin ETS2U_MOUSE_DRIVING). Re-enable by removing this comment.
+                        <TextBlock Style="{StaticResource H}" Text="Mouse driving, OMSI style"/>
+                        <TextBlock Style="{StaticResource Note}"
+                                   Text="Switch it on in the game with the key below. Then where the mouse is across the screen is where the wheel is: the screen's width is full left to full right lock at walking pace, and the faster you go, the further the same movement has to go, so the wheel gets heavier with speed. Above the middle of the screen is the throttle, below it the brake. Hold the right mouse button to look round: the wheel and the pedals stay where they are. Applying it changes your profiles&apos; camera so it holds still while the mouse steers and looks round as usual when mouse driving is off; turning it off puts it back. ETS2 must be closed to apply. The plugin does the driving, so this app can be closed."/>
+                        <CheckBox x:Name="MouseDriveBox" Content="Let the mouse drive (switched on and off in the game)" Margin="0,6,0,0"/>
+                        <Grid Margin="20,6,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="150"/>
+                                <ColumnDefinition Width="220"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition/>
+                                <RowDefinition/>
+                                <RowDefinition/>
+                                <RowDefinition/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="Switch on and off with" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="MouseToggleBox" Grid.Column="1" Margin="0,3"/>
+                            <TextBlock Grid.Row="1" Text="Steering sensitivity" VerticalAlignment="Center"/>
+                            <Slider x:Name="MouseSensSlider" Grid.Row="1" Grid.Column="1" Minimum="0.5" Maximum="3" Margin="0,4"
+                                    TickFrequency="0.1" IsSnapToTickEnabled="True"/>
+                            <TextBlock Grid.Row="1" Grid.Column="2" Margin="8,0,0,0" VerticalAlignment="Center"
+                                       Text="{Binding Value, ElementName=MouseSensSlider, StringFormat=x{0:0.0}}"/>
+                            <TextBlock Grid.Row="2" Text="Pedal strength" VerticalAlignment="Center"/>
+                            <Slider x:Name="MousePedalSlider" Grid.Row="2" Grid.Column="1" Minimum="0.5" Maximum="3" Margin="0,4"
+                                    TickFrequency="0.1" IsSnapToTickEnabled="True"/>
+                            <TextBlock Grid.Row="2" Grid.Column="2" Margin="8,0,0,0" VerticalAlignment="Center"
+                                       Text="{Binding Value, ElementName=MousePedalSlider, StringFormat=x{0:0.0}}"/>
+                            <CheckBox x:Name="MouseIndicatorBox" Grid.Row="3" Grid.ColumnSpan="3" Margin="0,4"
+                                      Content="Show where the wheel and the pedals are (bottom of the screen, needs this app open)"/>
+                        </Grid>
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <Button Content="Apply mouse driving" Click="ApplyMouseDrive_Click"/>
+                        </StackPanel>
+                        <TextBlock x:Name="MouseDriveStatus" Style="{StaticResource Note}" Margin="0,6,0,0"/>
+                        END OF MOUSE DRIVING -->
+
+                        <local:Heading Text="On-screen panel"
+                                       Info="The traffic light (GreenRoad style) and the icons (Openmatics style) show side by side in one small panel. It's click-through and hidden while the game is paused or closed, and in a vehicle where neither is on."/>
+                        <Grid Margin="0,4,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="50"/>
+                                <ColumnDefinition Width="150"/>
+                                <ColumnDefinition Width="50"/>
+                                <ColumnDefinition Width="160"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Where" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="TrafficLightCornerBox" Grid.Column="1" Margin="0,3"/>
+                            <TextBlock Grid.Column="2" Text="Size" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                            <Slider x:Name="TrafficLightScaleSlider" Grid.Column="3" Minimum="0.6" Maximum="3" Margin="0,4"
+                                    TickFrequency="0.1" IsSnapToTickEnabled="True"/>
+                            <TextBlock Grid.Column="4" Margin="8,0,0,0" VerticalAlignment="Center"
+                                       Text="{Binding Value, ElementName=TrafficLightScaleSlider, StringFormat=x{0:0.0}}"/>
+                        </Grid>
+
+                        <TabControl x:Name="AlertPages" Margin="0,12,0,0">
+                            <TabItem Header="GreenRoad style">
+                                <StackPanel Margin="8">
+                                <local:Heading Text="Alert me"/>
+                                <StackPanel Orientation="Horizontal">
+                                    <CheckBox x:Name="CoachAlertsBox" Content="In coaches" Margin="0,0,24,0"/>
+                                    <CheckBox x:Name="TruckAlertsBox" Content="In trucks"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,10,0,2">
+                                    <TextBlock Text="Show them as"/>
+                                    <local:InfoTip Text="Tick either, both or neither: with neither, the trip and job summaries still count every event."/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="20,2,0,0">
+                                    <CheckBox x:Name="AlertCardsBox" Content="Cards at the top of the screen"/>
+                                    <local:InfoTip Text="Each card says what happened and its peak g-force, and stays a few seconds after the event."/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="20,4,0,0">
+                                    <CheckBox x:Name="TrafficLightBox" Content="A traffic light"/>
+                                    <local:InfoTip Text="Green, yellow and red lamps in a row, in the on-screen panel. An event shows on its yellow or red lamp as set below. Between events one lamp stays lit for the recent driving. The light is hidden while the game is paused."/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="40,4,0,0">
+                                    <TextBlock Text="Remember events for" VerticalAlignment="Center" Width="130"/>
+                                    <ComboBox x:Name="TrafficLightMinutesBox" Width="60"/>
+                                    <TextBlock Text="in-game minutes of driving" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                                    <local:InfoTip Text="Between events the light shows how the last stretch of driving went. Each event drops out once you've driven this far past it: 60 game minutes are about 3 real minutes on roads. Standing still or a paused game doesn't age it."/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="40,6,0,0">
+                                    <TextBlock Text="Strictness" VerticalAlignment="Center" Width="130"/>
+                                    <ComboBox x:Name="TrafficLightStrictnessBox" Width="300"/>
+                                    <local:InfoTip Text="A yellow event counts 1 point, a red one 2. The light stays yellow or red once the remembered events reach these points, whatever the number of minutes above: Realistic yellow from 2 and red from 4 (GreenRoad over an hour), Normal 4 and 8, Relaxed 8 and 16."/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="40,6,0,0">
+                                    <TextBlock Text="An event" VerticalAlignment="Center" Width="130"/>
+                                    <ComboBox x:Name="TrafficLightEventsBox" Width="220"/>
+                                    <local:InfoTip Text="Flashes: the event's lamp (yellow or red) blinks. Lights up: it's lit steady instead. Doesn't show: the light only ever shows the recent driving, and an event shows there once it's counted."/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="40,6,0,0">
+                                    <TextBlock Text="Flash speed" VerticalAlignment="Center" Width="130"/>
+                                    <ComboBox x:Name="TrafficLightFlashBox" Width="220"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="40,6,0,0">
+                                    <TextBlock Text="After the event, for" VerticalAlignment="Center" Width="130"/>
+                                    <ComboBox x:Name="TrafficLightHoldBox" Width="60"/>
+                                    <TextBlock Text="seconds" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                                    <local:InfoTip Text="The light shows an event while it's going on and for this long after it ends; 4 seconds is as long as its card stays. 0: only while it's going on."/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                    <CheckBox x:Name="GMeterBox" Click="GMeter_Click" Content="Show the live g-force meter"/>
+                                    <local:InfoTip Text="A small floating window with now and peak in each direction, coloured by these thresholds: the same reading the alerts use. Drag it where you like; it never takes the game's focus. Works whether the alerts are on or off. Up-and-down g isn't shown: the plugin doesn't send it, and no alert uses it."/>
+                                </StackPanel>
+                                <local:Heading Text="Thresholds"
+                                               Info="Coaches and trucks each take their thresholds from one of: the defaults (coaches 0.35 / 0.7 g, trucks 0.4 / 0.8 g, in every direction); the coach mod (the passengers' g-force limits on the Coach passengers page: yellow at the normal limit, red at the harsh one, cornering from the limit across the coach, accelerating and braking from the one along it); or your own numbers. The defaults and the coach mod can be relaxed by 10% or 20%."/>
+                                <Grid Margin="0,4,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="80"/>
+                                        <ColumnDefinition Width="220"/>
+                                        <ColumnDefinition Width="160"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition/>
+                                        <RowDefinition/>
+                                        <RowDefinition/>
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Grid.Column="1" Text="Thresholds from" Foreground="#5A5A5A"/>
+                                    <TextBlock Grid.Column="2" Text="Relax" Foreground="#5A5A5A"/>
+                                    <TextBlock Grid.Row="1" Text="Coaches" VerticalAlignment="Center"/>
+                                    <ComboBox x:Name="CoachSourceBox" Grid.Row="1" Grid.Column="1" Margin="0,3,8,3" SelectionChanged="AlertSource_Changed"/>
+                                    <ComboBox x:Name="CoachRelaxBox" Grid.Row="1" Grid.Column="2" Margin="0,3,8,3" SelectionChanged="AlertSource_Changed"/>
+                                    <TextBlock Grid.Row="2" Text="Trucks" VerticalAlignment="Center"/>
+                                    <ComboBox x:Name="TruckSourceBox" Grid.Row="2" Grid.Column="1" Margin="0,3,8,3" SelectionChanged="AlertSource_Changed"/>
+                                    <ComboBox x:Name="TruckRelaxBox" Grid.Row="2" Grid.Column="2" Margin="0,3,8,3" SelectionChanged="AlertSource_Changed"/>
+                                </Grid>
+                                <Grid Margin="20,8,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="130"/>
+                                        <ColumnDefinition Width="70"/>
+                                        <ColumnDefinition Width="70"/>
+                                        <ColumnDefinition Width="24"/>
+                                        <ColumnDefinition Width="70"/>
+                                        <ColumnDefinition Width="70"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition/>
+                                        <RowDefinition/>
+                                        <RowDefinition/>
+                                        <RowDefinition/>
+                                        <RowDefinition/>
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Grid.Column="1" Grid.ColumnSpan="2" Text="Coaches" FontWeight="SemiBold"/>
+                                    <TextBlock Grid.Column="4" Grid.ColumnSpan="2" Text="Trucks" FontWeight="SemiBold"/>
+                                    <TextBlock Grid.Row="1" Grid.Column="1" Text="Yellow (g)" Foreground="#8A6A00"/>
+                                    <TextBlock Grid.Row="1" Grid.Column="2" Text="Red (g)" Foreground="#B3261E"/>
+                                    <TextBlock Grid.Row="1" Grid.Column="4" Text="Yellow (g)" Foreground="#8A6A00"/>
+                                    <TextBlock Grid.Row="1" Grid.Column="5" Text="Red (g)" Foreground="#B3261E"/>
+                                    <TextBlock Grid.Row="2" Text="Acceleration" VerticalAlignment="Center"/>
+                                    <TextBox x:Name="CoachAccelYellowBox" Grid.Row="2" Grid.Column="1" Margin="0,3,8,3"/>
+                                    <TextBox x:Name="CoachAccelRedBox" Grid.Row="2" Grid.Column="2" Margin="0,3,8,3"/>
+                                    <TextBox x:Name="TruckAccelYellowBox" Grid.Row="2" Grid.Column="4" Margin="0,3,8,3"/>
+                                    <TextBox x:Name="TruckAccelRedBox" Grid.Row="2" Grid.Column="5" Margin="0,3,8,3"/>
+                                    <TextBlock Grid.Row="3" Text="Braking" VerticalAlignment="Center"/>
+                                    <TextBox x:Name="CoachBrakeYellowBox" Grid.Row="3" Grid.Column="1" Margin="0,3,8,3"/>
+                                    <TextBox x:Name="CoachBrakeRedBox" Grid.Row="3" Grid.Column="2" Margin="0,3,8,3"/>
+                                    <TextBox x:Name="TruckBrakeYellowBox" Grid.Row="3" Grid.Column="4" Margin="0,3,8,3"/>
+                                    <TextBox x:Name="TruckBrakeRedBox" Grid.Row="3" Grid.Column="5" Margin="0,3,8,3"/>
+                                    <TextBlock Grid.Row="4" Text="Cornering" VerticalAlignment="Center"/>
+                                    <TextBox x:Name="CoachCornerYellowBox" Grid.Row="4" Grid.Column="1" Margin="0,3,8,3"/>
+                                    <TextBox x:Name="CoachCornerRedBox" Grid.Row="4" Grid.Column="2" Margin="0,3,8,3"/>
+                                    <TextBox x:Name="TruckCornerYellowBox" Grid.Row="4" Grid.Column="4" Margin="0,3,8,3"/>
+                                    <TextBox x:Name="TruckCornerRedBox" Grid.Row="4" Grid.Column="5" Margin="0,3,8,3"/>
+                                </Grid>
+                                <TextBlock x:Name="CoachThresholdNote" Style="{StaticResource Note}" Margin="20,2,0,0"/>
+                                <CheckBox x:Name="SpeedingBox" Margin="20,6,0,0"
+                                          Content="Speeding alerts (needs a speed limit from the route advisor)"/>
+                                </StackPanel>
+                            </TabItem>
+                            <TabItem Header="Openmatics style">
+                                <StackPanel Margin="8">
+                                <local:Heading Text="Show the icons" Info="An icon lights red for high revs (with a heavy foot), speeding, the engine idling too long, or hard braking. They read the engine and the pedals, not g-forces, so they count nothing in trips or job summaries. They show in the same panel as the traffic light."/>
+                                <StackPanel Orientation="Horizontal">
+                                    <CheckBox x:Name="OpenmaticsCoachBox" Content="In coaches" Margin="0,0,24,0"/>
+                                    <CheckBox x:Name="OpenmaticsTruckBox" Content="In trucks"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                    <TextBlock Text="Beep" VerticalAlignment="Center" Width="60"/>
+                                    <ComboBox x:Name="OpenmaticsBeepBox" Width="300"/>
+                                </StackPanel>
+
+                                <local:Heading Text="When each icon lights up"
+                                               Info="Default: high revs above 2000 rpm with the throttle past 80%, speeding above 71 km/h, idling after 10 minutes, hard braking past 70% of the brake above 10 km/h. Revs and braking come on past one point and go off below a lower one, so they don't flicker. Idling counts real minutes with the engine on and the throttle (or cruise control) off, and starts again as soon as the throttle moves."/>
+                                <Grid Margin="0,4,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="110"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition/>
+                                        <RowDefinition/>
+                                        <RowDefinition/>
+                                        <RowDefinition/>
+                                        <RowDefinition/>
+                                        <RowDefinition/>
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Text="High revs" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="0,3">
+                                        <TextBlock Text="Above" VerticalAlignment="Center"/>
+                                        <TextBox x:Name="OmRevsBox" Width="60" Margin="6,0"/>
+                                        <TextBlock Text="rpm with the throttle past" VerticalAlignment="Center"/>
+                                        <TextBox x:Name="OmRevsThrottleBox" Width="45" Margin="6,0"/>
+                                        <TextBlock Text="%; off below" VerticalAlignment="Center"/>
+                                        <TextBox x:Name="OmRevsOffBox" Width="60" Margin="6,0"/>
+                                        <TextBlock Text="rpm" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <TextBlock Grid.Row="1" Text="Speeding" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0,3">
+                                        <TextBlock Text="Above" VerticalAlignment="Center"/>
+                                        <TextBox x:Name="OmSpeedBox" Width="60" Margin="6,0"/>
+                                        <TextBlock Text="km/h" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <CheckBox x:Name="OmSpeedRoadBox" Grid.Row="2" Grid.Column="1" Margin="0,2,0,4"
+                                              Content="Use the road's limit instead (over it by 10% + 2 km/h, as the Speeding alert counts it)"/>
+                                    <TextBlock Grid.Row="3" Text="Idling" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Margin="0,3">
+                                        <TextBlock Text="After" VerticalAlignment="Center"/>
+                                        <TextBox x:Name="OmIdleBox" Width="45" Margin="6,0"/>
+                                        <TextBlock Text="minutes off the throttle with the engine running" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <CheckBox x:Name="OmIdleStoppedBox" Grid.Row="4" Grid.Column="1" Margin="0,2,0,4"
+                                              Content="Only while standing still (by default coasting off the throttle counts too)"/>
+                                    <TextBlock Grid.Row="5" Text="Hard braking" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <StackPanel Grid.Row="5" Grid.Column="1" Orientation="Horizontal" Margin="0,3">
+                                        <TextBlock Text="Brake past" VerticalAlignment="Center"/>
+                                        <TextBox x:Name="OmBrakeBox" Width="45" Margin="6,0"/>
+                                        <TextBlock Text="% above" VerticalAlignment="Center"/>
+                                        <TextBox x:Name="OmBrakeSpeedBox" Width="45" Margin="6,0"/>
+                                        <TextBlock Text="km/h; off below" VerticalAlignment="Center"/>
+                                        <TextBox x:Name="OmBrakeOffBox" Width="45" Margin="6,0"/>
+                                        <TextBlock Text="%" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Grid>
+                                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                    <Button Content="Default rules" Click="OpenmaticsDefaults_Click"/>
+                                </StackPanel>
+
+                                </StackPanel>
+                            </TabItem>
+                        </TabControl>
+                        <Border Style="{StaticResource ApplyBar}">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="Apply" Click="ApplyAlerts_Click"/>
+                                    <Button Content="Default thresholds" Click="DefaultThresholds_Click"/>
+                                </StackPanel>
+                                <TextBlock x:Name="AlertsStatus" Style="{StaticResource Status}" Margin="0,6,0,0"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem x:Name="DrivingTab" Header="Driving view">
+                <Grid Background="#12161B">
+                    <Grid.Resources>
+                        <Style TargetType="Border" x:Key="Card">
+                            <Setter Property="Background" Value="#1C232B"/>
+                            <Setter Property="CornerRadius" Value="10"/>
+                            <Setter Property="Padding" Value="18,14"/>
+                            <Setter Property="Margin" Value="6"/>
+                        </Style>
+                        <Style TargetType="TextBlock" x:Key="Label">
+                            <Setter Property="Foreground" Value="#8B98A6"/>
+                            <Setter Property="FontSize" Value="13"/>
+                            <Setter Property="FontWeight" Value="SemiBold"/>
+                        </Style>
+                        <Style TargetType="TextBlock" x:Key="Big">
+                            <Setter Property="Foreground" Value="#E8EDF2"/>
+                            <Setter Property="FontWeight" Value="SemiBold"/>
+                        </Style>
+                        <!-- A table's row label and its value. -->
+                        <Style TargetType="TextBlock" x:Key="Cell">
+                            <Setter Property="Foreground" Value="#8B98A6"/>
+                            <Setter Property="FontSize" Value="16"/>
+                            <Setter Property="FontWeight" Value="SemiBold"/>
+                            <Setter Property="VerticalAlignment" Value="Center"/>
+                            <Setter Property="Margin" Value="0,5,12,5"/>
+                        </Style>
+                        <Style TargetType="TextBlock" x:Key="Value">
+                            <Setter Property="Foreground" Value="#E8EDF2"/>
+                            <Setter Property="FontSize" Value="18"/>
+                            <Setter Property="FontWeight" Value="SemiBold"/>
+                            <Setter Property="VerticalAlignment" Value="Center"/>
+                            <Setter Property="TextWrapping" Value="Wrap"/>
+                            <Setter Property="Margin" Value="0,5,0,5"/>
+                        </Style>
+                        <Style TargetType="Border" x:Key="Rule">
+                            <Setter Property="BorderBrush" Value="#2A333D"/>
+                            <Setter Property="BorderThickness" Value="0,0,0,1"/>
+                            <Setter Property="Grid.ColumnSpan" Value="2"/>
+                        </Style>
+                        <Style TargetType="Ellipse" x:Key="Lamp">
+                            <Setter Property="Width" Value="62"/>
+                            <Setter Property="Height" Value="62"/>
+                            <Setter Property="Margin" Value="0,0,12,0"/>
+                        </Style>
+                    </Grid.Resources>
+                    <Viewbox Stretch="Uniform" Margin="10">
+                        <Grid Width="980">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="36"/>
+                                <RowDefinition Height="Auto" MinHeight="250"/>
+                                <RowDefinition Height="Auto" MinHeight="300"/>
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="330"/>
+                                <ColumnDefinition Width="260"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Top line: the game's clock and what's going on. -->
+                            <DockPanel Grid.ColumnSpan="3" Margin="8,0">
+                                <TextBlock x:Name="DriveClock" DockPanel.Dock="Right" Style="{StaticResource Big}" FontSize="22" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="DriveState" Style="{StaticResource Label}" FontSize="16" VerticalAlignment="Center"/>
+                            </DockPanel>
+
+                            <!-- The traffic light. -->
+                            <Border Grid.Row="1" Style="{StaticResource Card}">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource Label}" Text="RECENT DRIVING"/>
+                                    <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                                        <Ellipse x:Name="DriveLampGreen" Style="{StaticResource Lamp}"/>
+                                        <Ellipse x:Name="DriveLampYellow" Style="{StaticResource Lamp}"/>
+                                        <Ellipse x:Name="DriveLampRed" Style="{StaticResource Lamp}" Margin="0"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                                        <TextBlock x:Name="DrivePoints" Style="{StaticResource Big}" FontSize="44"/>
+                                        <TextBlock x:Name="DrivePointsOf" Style="{StaticResource Label}" FontSize="20" VerticalAlignment="Bottom" Margin="8,0,0,8"/>
+                                    </StackPanel>
+                                    <TextBlock x:Name="DriveLightNote" Style="{StaticResource Label}"/>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Speed. -->
+                            <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource Card}">
+                                <Grid>
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource Label}" Text="SPEED"/>
+                                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                            <TextBlock x:Name="DriveSpeed" Style="{StaticResource Big}" FontSize="96"/>
+                                            <TextBlock Style="{StaticResource Label}" FontSize="20" Text="km/h" VerticalAlignment="Bottom" Margin="6,0,0,22"/>
+                                        </StackPanel>
+                                        <TextBlock x:Name="DriveSpeedMph" Style="{StaticResource Label}" FontSize="20"/>
+                                    </StackPanel>
+                                    <Grid x:Name="DriveLimitSign" Width="64" Height="64" HorizontalAlignment="Right" VerticalAlignment="Top">
+                                        <Ellipse Fill="White" Stroke="#D32F2F" StrokeThickness="7"/>
+                                        <TextBlock x:Name="DriveLimit" FontSize="24" FontWeight="Bold" Foreground="#111"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Grid>
+                                </Grid>
+                            </Border>
+
+                            <!-- The job: where it's going and when, on the game's clock. -->
+                            <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource Card}">
+                                <StackPanel>
+                                    <TextBlock x:Name="DriveJobLabel" Style="{StaticResource Label}" Text="JOB"/>
+                                    <TextBlock x:Name="DriveRoute" Style="{StaticResource Big}" FontSize="24" Margin="0,4,0,4" TextWrapping="Wrap"/>
+                                    <TextBlock x:Name="DriveStage" Style="{StaticResource Label}" FontSize="16" TextWrapping="Wrap"/>
+                                    <Grid x:Name="DriveJobTable">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="96"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+                                        <Border Style="{StaticResource Rule}"/>
+                                        <Border Grid.Row="1" Style="{StaticResource Rule}"/>
+                                        <Border Grid.Row="2" Style="{StaticResource Rule}"/>
+                                        <Border x:Name="DriveEtaRule" Grid.Row="3" Style="{StaticResource Rule}"/>
+                                        <TextBlock Style="{StaticResource Cell}" Text="Start"/>
+                                        <TextBlock x:Name="DriveSchedStart" Grid.Column="1" Style="{StaticResource Value}"/>
+                                        <TextBlock Grid.Row="1" Style="{StaticResource Cell}" Text="Next stop"/>
+                                        <TextBlock x:Name="DriveNext" Grid.Row="1" Grid.Column="1" Style="{StaticResource Value}"/>
+                                        <TextBlock Grid.Row="2" Style="{StaticResource Cell}" Text="Due there"/>
+                                        <TextBlock x:Name="DriveDue" Grid.Row="2" Grid.Column="1" Style="{StaticResource Value}"/>
+                                        <TextBlock x:Name="DriveEtaLabel" Grid.Row="3" Style="{StaticResource Cell}" Text="ETA"/>
+                                        <TextBlock x:Name="DriveEta" Grid.Row="3" Grid.Column="1" Style="{StaticResource Value}"/>
+                                        <TextBlock Grid.Row="4" Style="{StaticResource Cell}" Text="End"/>
+                                        <TextBlock x:Name="DriveSchedEnd" Grid.Row="4" Grid.Column="1" Style="{StaticResource Value}"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Events of the trip or job: a column per kind, a row per level. -->
+                            <Border Grid.Row="2" Grid.ColumnSpan="2" Style="{StaticResource Card}">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource Label}" Text="SAFETY EVENTS"/>
+                                    <Grid x:Name="DriveEventsTable" Margin="0,8,0,0"/>
+                                </DockPanel>
+                            </Border>
+
+                            <!-- The trip or job in figures: score, totals, the latest event. -->
+                            <Border Grid.Row="2" Grid.Column="2" Style="{StaticResource Card}">
+                                <DockPanel>
+                                    <TextBlock x:Name="DriveSummaryLabel" DockPanel.Dock="Top" Style="{StaticResource Label}" Text="SUMMARY" TextWrapping="Wrap"/>
+                                    <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Label}" FontSize="12" FontWeight="Normal" Margin="0,8,0,0" TextWrapping="Wrap"
+                                               Text="Press F5 to clear these counts. The job's own summary keeps every event."/>
+                                    <Grid Margin="0,6,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="104"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" MinHeight="62"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+                                        <Border Style="{StaticResource Rule}"/>
+                                        <Border Grid.Row="1" Style="{StaticResource Rule}"/>
+                                        <Border Grid.Row="2" Style="{StaticResource Rule}"/>
+                                        <Border Grid.Row="3" Style="{StaticResource Rule}"/>
+                                        <TextBlock Style="{StaticResource Cell}" Text="Safety score"/>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock x:Name="DriveScore" Style="{StaticResource Big}" FontSize="44"/>
+                                            <TextBlock x:Name="DriveScoreLabel" Style="{StaticResource Label}" FontSize="16" VerticalAlignment="Bottom" Margin="10,0,0,10"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Row="1" Style="{StaticResource Cell}" Text="Driving"/>
+                                        <TextBlock x:Name="DriveTime" Grid.Row="1" Grid.Column="1" Style="{StaticResource Value}"/>
+                                        <TextBlock Grid.Row="2" Style="{StaticResource Cell}" Text="Distance"/>
+                                        <TextBlock x:Name="DriveDistance" Grid.Row="2" Grid.Column="1" Style="{StaticResource Value}"/>
+                                        <TextBlock Grid.Row="3" Style="{StaticResource Cell}" Text="Top speed"/>
+                                        <TextBlock x:Name="DriveTop" Grid.Row="3" Grid.Column="1" Style="{StaticResource Value}"/>
+                                        <TextBlock Grid.Row="4" Style="{StaticResource Cell}" Text="Last event"/>
+                                        <TextBlock x:Name="DriveLast" Grid.Row="4" Grid.Column="1" Style="{StaticResource Value}" FontSize="16"/>
+                                    </Grid>
+                                </DockPanel>
+                            </Border>
+                        </Grid>
+                    </Viewbox>
+                </Grid>
+            </TabItem>
+
+            <TabItem x:Name="TripTab" Header="Trip summary">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Style="{StaticResource Page}">
+                        <local:PageHeader Title="Trip summary" Subtitle="Every harsh event of a trip, coach job or truck job, with a GreenRoad-style safety score."
+                                          Needs="Plugin|App open while driving"
+                                          Info="Press Start capturing before you set off and Stop capturing when you arrive. Every harsh acceleration, braking, cornering and speeding event is listed with its time, using the thresholds on the Driving alerts page for the vehicle you're in, whether the alerts show or not (speeding only while Speeding alerts is ticked). Times are the game's clock, which doesn't change with time zones. Click an event for its details. The trip is kept until you start the next one or close the app."/>
+                        <TextBlock x:Name="TripPluginStatus" Style="{StaticResource Status}"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                            <CheckBox x:Name="RecordJobsBox" Click="RecordJobs_Click" Content="Keep a summary of every coach job"/>
+                            <CheckBox x:Name="RecordTruckJobsBox" Click="RecordJobs_Click" Content="and every truck job" Margin="16,0,0,0"/>
+                            <local:InfoTip Text="Automatic, from when you take the job to when it's delivered or cancelled: no buttons to press. Needs the plugin and this app open for the whole job. Kept whether the driving alerts are on or off. Coach and truck jobs are kept apart, the last 200 of each; pick one under Show."/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <TextBlock Text="Show" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <ComboBox x:Name="TripSourceBox" Width="520" SelectionChanged="TripSource_Changed"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <Button x:Name="StartTripButton" Content="Start capturing" Click="StartTrip_Click" FontWeight="SemiBold"/>
+                            <Button x:Name="StopTripButton" Content="Stop capturing" Click="StopTrip_Click"/>
+                            <Button x:Name="CopyTripButton" Content="Copy summary" Click="CopyTrip_Click"/>
+                            <Button x:Name="ForgetJobButton" Content="Forget this job" Click="ForgetJob_Click"/>
+                        </StackPanel>
+                        <TextBlock x:Name="TripStatus" Style="{StaticResource Status}" Margin="0,6,0,0"/>
+                        <TextBlock x:Name="TripJobDetails" Style="{StaticResource Note}" Visibility="Collapsed"/>
+
+                        <Border x:Name="TripTotals" Background="White" BorderBrush="#D8E0EA" BorderThickness="1" CornerRadius="4"
+                                Padding="16,12" Margin="0,10,0,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,20,0" VerticalAlignment="Center">
+                                    <Border x:Name="TripScoreBadge" Width="76" Height="76" CornerRadius="38" Background="#2E9E5B">
+                                        <TextBlock x:Name="TripScoreText" Foreground="White" FontSize="26" FontWeight="SemiBold"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <TextBlock x:Name="TripScoreLabel" HorizontalAlignment="Center" Foreground="#5A5A5A" Margin="0,4,0,0" FontSize="12"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock x:Name="TripTotalsText" FontSize="15" TextWrapping="Wrap"/>
+                                    <ItemsControl x:Name="TripCounts" Margin="0,8,0,0">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel/>
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal" Margin="0,4,22,4">
+                                                    <Grid Width="30" Height="30">
+                                                        <Ellipse Fill="{Binding Fill}"/>
+                                                        <Path Data="{Binding Icon}" Stroke="White" StrokeThickness="1.6" StrokeStartLineCap="Round"
+                                                              StrokeEndLineCap="Round" StrokeLineJoin="Round" Stretch="Uniform" Margin="7"/>
+                                                    </Grid>
+                                                    <StackPanel Margin="8,0,0,0" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Category}" FontWeight="SemiBold"/>
+                                                        <TextBlock Text="{Binding Counts}" Foreground="#5A5A5A" FontSize="12"/>
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <Border Background="White" BorderBrush="#D8E0EA" BorderThickness="1" CornerRadius="4" Margin="0,12,0,0">
+                            <StackPanel>
+                                <DockPanel Margin="16,12">
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="Sort by" VerticalAlignment="Center" Foreground="#5A5A5A" Margin="0,0,6,0"/>
+                                        <ComboBox x:Name="TripSortBox" Width="110" SelectionChanged="TripSort_Changed"/>
+                                        <ComboBox x:Name="TripSortDirectionBox" Width="130" Margin="6,0,0,0" SelectionChanged="TripSort_Changed"/>
+                                    </StackPanel>
+                                    <TextBlock Text="Safety events" FontSize="17" Foreground="#4A4A4A" VerticalAlignment="Center"/>
+                                </DockPanel>
+                                <Border x:Name="TripNoEvents" BorderBrush="#E3E8EE" BorderThickness="0,1,0,0">
+                                    <TextBlock x:Name="TripNoEventsText" Foreground="#5A5A5A" Margin="16,14"/>
+                                </Border>
+                                <ItemsControl x:Name="TripEvents">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border BorderBrush="#E3E8EE" BorderThickness="0,1,0,0">
+                                                <StackPanel>
+                                                    <Grid>
+                                                    <ToggleButton x:Name="Expand" Cursor="Hand" Focusable="False" IsChecked="{Binding Expanded}">
+                                                        <ToggleButton.Template>
+                                                            <ControlTemplate TargetType="ToggleButton">
+                                                                <Border x:Name="Back" Background="Transparent">
+                                                                    <ContentPresenter/>
+                                                                </Border>
+                                                                <ControlTemplate.Triggers>
+                                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                                        <Setter TargetName="Back" Property="Background" Value="#F5F8FB"/>
+                                                                    </Trigger>
+                                                                </ControlTemplate.Triggers>
+                                                            </ControlTemplate>
+                                                        </ToggleButton.Template>
+                                                        <Grid Margin="16,10">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="Auto"/>
+                                                                <ColumnDefinition Width="*"/>
+                                                                <ColumnDefinition Width="Auto"/>
+                                                            </Grid.ColumnDefinitions>
+                                                            <Grid Width="56" Height="56" VerticalAlignment="Center">
+                                                                <Ellipse Fill="#EFEFEF"/>
+                                                                <Ellipse Fill="{Binding Fill}" Margin="5"/>
+                                                                <Path Data="{Binding Icon}" Stroke="White" StrokeThickness="2.4" StrokeStartLineCap="Round"
+                                                                      StrokeEndLineCap="Round" StrokeLineJoin="Round" Stretch="Uniform" Margin="17"/>
+                                                            </Grid>
+                                                            <StackPanel Grid.Column="1" Margin="16,0,8,0" VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding Category}" FontSize="16"/>
+                                                                <TextBlock Text="{Binding Variant}" Foreground="#8A8A8A" TextTrimming="CharacterEllipsis"/>
+                                                                <TextBlock Text="{Binding Time}" Foreground="#5A5A5A"/>
+                                                            </StackPanel>
+                                                            <Path Grid.Column="2" Data="M 0,0 L 8,8 L 16,0" Stroke="#8A8A8A" StrokeThickness="1.5"
+                                                                  VerticalAlignment="Center" Margin="0,0,6,0" RenderTransformOrigin="0.5,0.5">
+                                                                <Path.RenderTransform>
+                                                                    <RotateTransform Angle="{Binding IsChecked, ElementName=Expand, Converter={StaticResource ChevronAngle}}"/>
+                                                                </Path.RenderTransform>
+                                                            </Path>
+                                                        </Grid>
+                                                    </ToggleButton>
+                                                    <!-- Over the row, not in it, so a click removes without opening the row. -->
+                                                    <Button Content="Remove" Click="RemoveTripEvent_Click" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                            Margin="0,0,48,0" Padding="8,2" ToolTip="Take this event off the list: it no longer counts in the score"/>
+                                                    </Grid>
+                                                    <ItemsControl ItemsSource="{Binding Details}" Margin="88,0,16,12" ItemTemplate="{StaticResource KeyValueRow}"
+                                                                  Visibility="{Binding IsChecked, ElementName=Expand, Converter={StaticResource BoolToVisible}}"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- ================= YOUR MODS ================= -->
+            <TabItem Header="YOUR MODS" Tag="group" IsEnabled="False" Focusable="False"/>
+
             <TabItem x:Name="LiveryTab" Header="Livery pack">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Style="{StaticResource Page}" MaxWidth="900">
@@ -929,663 +1597,6 @@
                                     <TextBlock Style="{StaticResource Must}" Text="Then in Mod Manager: enable the copy and switch the original off."/>
                                     <local:InfoTip Text="So the mod isn't loaded twice and Convoy doesn't ask the other players for the original. You can stay subscribed: a subscribed mod that's switched off isn't needed to join."/>
                                 </StackPanel>
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
-                </ScrollViewer>
-            </TabItem>
-
-            <!-- ================= PLUGIN ================= -->
-            <TabItem Header="WITH THE PLUGIN" Tag="group" IsEnabled="False" Focusable="False"/>
-
-            <!-- The page to leave open on another screen while driving: figures, little text. It scales with the window. -->
-            <TabItem x:Name="DrivingTab" Header="Driving view">
-                <Grid Background="#12161B">
-                    <Grid.Resources>
-                        <Style TargetType="Border" x:Key="Card">
-                            <Setter Property="Background" Value="#1C232B"/>
-                            <Setter Property="CornerRadius" Value="10"/>
-                            <Setter Property="Padding" Value="18,14"/>
-                            <Setter Property="Margin" Value="6"/>
-                        </Style>
-                        <Style TargetType="TextBlock" x:Key="Label">
-                            <Setter Property="Foreground" Value="#8B98A6"/>
-                            <Setter Property="FontSize" Value="13"/>
-                            <Setter Property="FontWeight" Value="SemiBold"/>
-                        </Style>
-                        <Style TargetType="TextBlock" x:Key="Big">
-                            <Setter Property="Foreground" Value="#E8EDF2"/>
-                            <Setter Property="FontWeight" Value="SemiBold"/>
-                        </Style>
-                        <!-- A table's row label and its value. -->
-                        <Style TargetType="TextBlock" x:Key="Cell">
-                            <Setter Property="Foreground" Value="#8B98A6"/>
-                            <Setter Property="FontSize" Value="16"/>
-                            <Setter Property="FontWeight" Value="SemiBold"/>
-                            <Setter Property="VerticalAlignment" Value="Center"/>
-                            <Setter Property="Margin" Value="0,5,12,5"/>
-                        </Style>
-                        <Style TargetType="TextBlock" x:Key="Value">
-                            <Setter Property="Foreground" Value="#E8EDF2"/>
-                            <Setter Property="FontSize" Value="18"/>
-                            <Setter Property="FontWeight" Value="SemiBold"/>
-                            <Setter Property="VerticalAlignment" Value="Center"/>
-                            <Setter Property="TextWrapping" Value="Wrap"/>
-                            <Setter Property="Margin" Value="0,5,0,5"/>
-                        </Style>
-                        <Style TargetType="Border" x:Key="Rule">
-                            <Setter Property="BorderBrush" Value="#2A333D"/>
-                            <Setter Property="BorderThickness" Value="0,0,0,1"/>
-                            <Setter Property="Grid.ColumnSpan" Value="2"/>
-                        </Style>
-                        <Style TargetType="Ellipse" x:Key="Lamp">
-                            <Setter Property="Width" Value="62"/>
-                            <Setter Property="Height" Value="62"/>
-                            <Setter Property="Margin" Value="0,0,12,0"/>
-                        </Style>
-                    </Grid.Resources>
-                    <Viewbox Stretch="Uniform" Margin="10">
-                        <Grid Width="980">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="36"/>
-                                <RowDefinition Height="Auto" MinHeight="250"/>
-                                <RowDefinition Height="Auto" MinHeight="300"/>
-                            </Grid.RowDefinitions>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="330"/>
-                                <ColumnDefinition Width="260"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-
-                            <!-- Top line: the game's clock and what's going on. -->
-                            <DockPanel Grid.ColumnSpan="3" Margin="8,0">
-                                <TextBlock x:Name="DriveClock" DockPanel.Dock="Right" Style="{StaticResource Big}" FontSize="22" VerticalAlignment="Center"/>
-                                <TextBlock x:Name="DriveState" Style="{StaticResource Label}" FontSize="16" VerticalAlignment="Center"/>
-                            </DockPanel>
-
-                            <!-- The traffic light. -->
-                            <Border Grid.Row="1" Style="{StaticResource Card}">
-                                <StackPanel>
-                                    <TextBlock Style="{StaticResource Label}" Text="RECENT DRIVING"/>
-                                    <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
-                                        <Ellipse x:Name="DriveLampGreen" Style="{StaticResource Lamp}"/>
-                                        <Ellipse x:Name="DriveLampYellow" Style="{StaticResource Lamp}"/>
-                                        <Ellipse x:Name="DriveLampRed" Style="{StaticResource Lamp}" Margin="0"/>
-                                    </StackPanel>
-                                    <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
-                                        <TextBlock x:Name="DrivePoints" Style="{StaticResource Big}" FontSize="44"/>
-                                        <TextBlock x:Name="DrivePointsOf" Style="{StaticResource Label}" FontSize="20" VerticalAlignment="Bottom" Margin="8,0,0,8"/>
-                                    </StackPanel>
-                                    <TextBlock x:Name="DriveLightNote" Style="{StaticResource Label}"/>
-                                </StackPanel>
-                            </Border>
-
-                            <!-- Speed. -->
-                            <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource Card}">
-                                <Grid>
-                                    <StackPanel>
-                                        <TextBlock Style="{StaticResource Label}" Text="SPEED"/>
-                                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                                            <TextBlock x:Name="DriveSpeed" Style="{StaticResource Big}" FontSize="96"/>
-                                            <TextBlock Style="{StaticResource Label}" FontSize="20" Text="km/h" VerticalAlignment="Bottom" Margin="6,0,0,22"/>
-                                        </StackPanel>
-                                        <TextBlock x:Name="DriveSpeedMph" Style="{StaticResource Label}" FontSize="20"/>
-                                    </StackPanel>
-                                    <Grid x:Name="DriveLimitSign" Width="64" Height="64" HorizontalAlignment="Right" VerticalAlignment="Top">
-                                        <Ellipse Fill="White" Stroke="#D32F2F" StrokeThickness="7"/>
-                                        <TextBlock x:Name="DriveLimit" FontSize="24" FontWeight="Bold" Foreground="#111"
-                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                    </Grid>
-                                </Grid>
-                            </Border>
-
-                            <!-- The job: where it's going and when, on the game's clock. -->
-                            <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource Card}">
-                                <StackPanel>
-                                    <TextBlock x:Name="DriveJobLabel" Style="{StaticResource Label}" Text="JOB"/>
-                                    <TextBlock x:Name="DriveRoute" Style="{StaticResource Big}" FontSize="24" Margin="0,4,0,4" TextWrapping="Wrap"/>
-                                    <TextBlock x:Name="DriveStage" Style="{StaticResource Label}" FontSize="16" TextWrapping="Wrap"/>
-                                    <Grid x:Name="DriveJobTable">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="96"/>
-                                            <ColumnDefinition Width="*"/>
-                                        </Grid.ColumnDefinitions>
-                                        <Grid.RowDefinitions>
-                                            <RowDefinition Height="Auto"/>
-                                            <RowDefinition Height="Auto"/>
-                                            <RowDefinition Height="Auto"/>
-                                            <RowDefinition Height="Auto"/>
-                                            <RowDefinition Height="Auto"/>
-                                        </Grid.RowDefinitions>
-                                        <Border Style="{StaticResource Rule}"/>
-                                        <Border Grid.Row="1" Style="{StaticResource Rule}"/>
-                                        <Border Grid.Row="2" Style="{StaticResource Rule}"/>
-                                        <Border x:Name="DriveEtaRule" Grid.Row="3" Style="{StaticResource Rule}"/>
-                                        <TextBlock Style="{StaticResource Cell}" Text="Start"/>
-                                        <TextBlock x:Name="DriveSchedStart" Grid.Column="1" Style="{StaticResource Value}"/>
-                                        <TextBlock Grid.Row="1" Style="{StaticResource Cell}" Text="Next stop"/>
-                                        <TextBlock x:Name="DriveNext" Grid.Row="1" Grid.Column="1" Style="{StaticResource Value}"/>
-                                        <TextBlock Grid.Row="2" Style="{StaticResource Cell}" Text="Due there"/>
-                                        <TextBlock x:Name="DriveDue" Grid.Row="2" Grid.Column="1" Style="{StaticResource Value}"/>
-                                        <TextBlock x:Name="DriveEtaLabel" Grid.Row="3" Style="{StaticResource Cell}" Text="ETA"/>
-                                        <TextBlock x:Name="DriveEta" Grid.Row="3" Grid.Column="1" Style="{StaticResource Value}"/>
-                                        <TextBlock Grid.Row="4" Style="{StaticResource Cell}" Text="End"/>
-                                        <TextBlock x:Name="DriveSchedEnd" Grid.Row="4" Grid.Column="1" Style="{StaticResource Value}"/>
-                                    </Grid>
-                                </StackPanel>
-                            </Border>
-
-                            <!-- Events of the trip or job: a column per kind, a row per level. -->
-                            <Border Grid.Row="2" Grid.ColumnSpan="2" Style="{StaticResource Card}">
-                                <DockPanel>
-                                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource Label}" Text="SAFETY EVENTS"/>
-                                    <Grid x:Name="DriveEventsTable" Margin="0,8,0,0"/>
-                                </DockPanel>
-                            </Border>
-
-                            <!-- The trip or job in figures: score, totals, the latest event. -->
-                            <Border Grid.Row="2" Grid.Column="2" Style="{StaticResource Card}">
-                                <DockPanel>
-                                    <TextBlock x:Name="DriveSummaryLabel" DockPanel.Dock="Top" Style="{StaticResource Label}" Text="SUMMARY" TextWrapping="Wrap"/>
-                                    <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Label}" FontSize="12" FontWeight="Normal" Margin="0,8,0,0" TextWrapping="Wrap"
-                                               Text="Press F5 to clear these counts. The job's own summary keeps every event."/>
-                                    <Grid Margin="0,6,0,0">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="104"/>
-                                            <ColumnDefinition Width="*"/>
-                                        </Grid.ColumnDefinitions>
-                                        <Grid.RowDefinitions>
-                                            <RowDefinition Height="Auto" MinHeight="62"/>
-                                            <RowDefinition Height="Auto"/>
-                                            <RowDefinition Height="Auto"/>
-                                            <RowDefinition Height="Auto"/>
-                                            <RowDefinition Height="Auto"/>
-                                        </Grid.RowDefinitions>
-                                        <Border Style="{StaticResource Rule}"/>
-                                        <Border Grid.Row="1" Style="{StaticResource Rule}"/>
-                                        <Border Grid.Row="2" Style="{StaticResource Rule}"/>
-                                        <Border Grid.Row="3" Style="{StaticResource Rule}"/>
-                                        <TextBlock Style="{StaticResource Cell}" Text="Safety score"/>
-                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                            <TextBlock x:Name="DriveScore" Style="{StaticResource Big}" FontSize="44"/>
-                                            <TextBlock x:Name="DriveScoreLabel" Style="{StaticResource Label}" FontSize="16" VerticalAlignment="Bottom" Margin="10,0,0,10"/>
-                                        </StackPanel>
-                                        <TextBlock Grid.Row="1" Style="{StaticResource Cell}" Text="Driving"/>
-                                        <TextBlock x:Name="DriveTime" Grid.Row="1" Grid.Column="1" Style="{StaticResource Value}"/>
-                                        <TextBlock Grid.Row="2" Style="{StaticResource Cell}" Text="Distance"/>
-                                        <TextBlock x:Name="DriveDistance" Grid.Row="2" Grid.Column="1" Style="{StaticResource Value}"/>
-                                        <TextBlock Grid.Row="3" Style="{StaticResource Cell}" Text="Top speed"/>
-                                        <TextBlock x:Name="DriveTop" Grid.Row="3" Grid.Column="1" Style="{StaticResource Value}"/>
-                                        <TextBlock Grid.Row="4" Style="{StaticResource Cell}" Text="Last event"/>
-                                        <TextBlock x:Name="DriveLast" Grid.Row="4" Grid.Column="1" Style="{StaticResource Value}" FontSize="16"/>
-                                    </Grid>
-                                </DockPanel>
-                            </Border>
-                        </Grid>
-                    </Viewbox>
-                </Grid>
-            </TabItem>
-
-            <TabItem x:Name="OverlayTab" Header="Speed overlay">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel Style="{StaticResource Page}">
-                        <local:PageHeader Title="Speed overlay" Subtitle="Your speed in km/h and mph in a corner of the screen." Needs="Plugin|App open while driving|Borderless or windowed game"
-                                          Info="The game's dashboards have one speed field and the game picks its unit, so both units can't be shown there. Instead, a small plugin reads the truck's speed and this app shows it in both units in a corner of the screen. Minimised is fine. Exclusive fullscreen may hide it."/>
-                        <TextBlock x:Name="PluginStatus" Style="{StaticResource Status}"/>
-                        <StackPanel Orientation="Horizontal">
-                            <Button x:Name="InstallPluginButton" Content="Install plugin" Click="InstallPlugin_Click"/>
-                        </StackPanel>
-                        <CheckBox x:Name="OverlayBox" Content="Show the speed overlay" Margin="0,12,0,0"/>
-                        <Grid Margin="20,6,0,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="110"/>
-                                <ColumnDefinition Width="220"/>
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition/>
-                                <RowDefinition/>
-                                <RowDefinition/>
-                            </Grid.RowDefinitions>
-                            <TextBlock Text="Corner" VerticalAlignment="Center"/>
-                            <ComboBox x:Name="CornerBox" Grid.Column="1" Margin="0,3"/>
-                            <TextBlock Grid.Row="1" Text="Size" VerticalAlignment="Center"/>
-                            <Slider x:Name="ScaleSlider" Grid.Row="1" Grid.Column="1" Minimum="0.6" Maximum="3" Margin="0,4"/>
-                            <CheckBox x:Name="LimitBox" Grid.Row="2" Grid.ColumnSpan="2" Content="Also show the speed limit in both units" Margin="0,4"/>
-                        </Grid>
-                        <Border Style="{StaticResource ApplyBar}">
-                            <StackPanel>
-                                <Button Content="Apply" Click="ApplyOverlay_Click" HorizontalAlignment="Left"/>
-                                <TextBlock x:Name="OverlayStatus" Style="{StaticResource Status}" Margin="0,6,0,0"/>
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
-                </ScrollViewer>
-            </TabItem>
-
-            <TabItem x:Name="AlertsTab" Header="Driving alerts">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel Style="{StaticResource Page}">
-                        <local:PageHeader Title="Driving alerts" Subtitle="GreenRoad-style warnings for harsh acceleration, braking, cornering and speeding."
-                                          Needs="Plugin|App open while driving|Borderless or windowed game"
-                                          Info="When the g-force reaches yellow or red, the alert shows on screen: harsh acceleration, braking or cornering. Coaches and trucks each have their own switch and thresholds; the app tells which you're driving. Speeding shows in red while Speeding alerts is ticked; unticked, it isn't counted anywhere, trip and job summaries included."/>
-                        <TextBlock x:Name="DrivingPluginStatus" Style="{StaticResource Status}"/>
-                        <StackPanel Orientation="Horizontal">
-                            <Button x:Name="InstallPluginButton2" Content="Install plugin" Click="InstallPlugin_Click"/>
-                        </StackPanel>
-
-                        <!-- MOUSE DRIVING DISABLED (see MainWindow.xaml.cs, plugin ETS2U_MOUSE_DRIVING). Re-enable by removing this comment.
-                        <TextBlock Style="{StaticResource H}" Text="Mouse driving, OMSI style"/>
-                        <TextBlock Style="{StaticResource Note}"
-                                   Text="Switch it on in the game with the key below. Then where the mouse is across the screen is where the wheel is: the screen's width is full left to full right lock at walking pace, and the faster you go, the further the same movement has to go, so the wheel gets heavier with speed. Above the middle of the screen is the throttle, below it the brake. Hold the right mouse button to look round: the wheel and the pedals stay where they are. Applying it changes your profiles&apos; camera so it holds still while the mouse steers and looks round as usual when mouse driving is off; turning it off puts it back. ETS2 must be closed to apply. The plugin does the driving, so this app can be closed."/>
-                        <CheckBox x:Name="MouseDriveBox" Content="Let the mouse drive (switched on and off in the game)" Margin="0,6,0,0"/>
-                        <Grid Margin="20,6,0,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="150"/>
-                                <ColumnDefinition Width="220"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition/>
-                                <RowDefinition/>
-                                <RowDefinition/>
-                                <RowDefinition/>
-                            </Grid.RowDefinitions>
-                            <TextBlock Text="Switch on and off with" VerticalAlignment="Center"/>
-                            <ComboBox x:Name="MouseToggleBox" Grid.Column="1" Margin="0,3"/>
-                            <TextBlock Grid.Row="1" Text="Steering sensitivity" VerticalAlignment="Center"/>
-                            <Slider x:Name="MouseSensSlider" Grid.Row="1" Grid.Column="1" Minimum="0.5" Maximum="3" Margin="0,4"
-                                    TickFrequency="0.1" IsSnapToTickEnabled="True"/>
-                            <TextBlock Grid.Row="1" Grid.Column="2" Margin="8,0,0,0" VerticalAlignment="Center"
-                                       Text="{Binding Value, ElementName=MouseSensSlider, StringFormat=x{0:0.0}}"/>
-                            <TextBlock Grid.Row="2" Text="Pedal strength" VerticalAlignment="Center"/>
-                            <Slider x:Name="MousePedalSlider" Grid.Row="2" Grid.Column="1" Minimum="0.5" Maximum="3" Margin="0,4"
-                                    TickFrequency="0.1" IsSnapToTickEnabled="True"/>
-                            <TextBlock Grid.Row="2" Grid.Column="2" Margin="8,0,0,0" VerticalAlignment="Center"
-                                       Text="{Binding Value, ElementName=MousePedalSlider, StringFormat=x{0:0.0}}"/>
-                            <CheckBox x:Name="MouseIndicatorBox" Grid.Row="3" Grid.ColumnSpan="3" Margin="0,4"
-                                      Content="Show where the wheel and the pedals are (bottom of the screen, needs this app open)"/>
-                        </Grid>
-                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                            <Button Content="Apply mouse driving" Click="ApplyMouseDrive_Click"/>
-                        </StackPanel>
-                        <TextBlock x:Name="MouseDriveStatus" Style="{StaticResource Note}" Margin="0,6,0,0"/>
-                        END OF MOUSE DRIVING -->
-
-                        <local:Heading Text="Alert me"/>
-                        <StackPanel Orientation="Horizontal">
-                            <CheckBox x:Name="CoachAlertsBox" Content="In coaches" Margin="0,0,24,0"/>
-                            <CheckBox x:Name="TruckAlertsBox" Content="In trucks"/>
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,10,0,2">
-                            <TextBlock Text="Show them as"/>
-                            <local:InfoTip Text="Tick either, both or neither: with neither, the trip and job summaries still count every event."/>
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="20,2,0,0">
-                            <CheckBox x:Name="AlertCardsBox" Content="Cards at the top of the screen"/>
-                            <local:InfoTip Text="Each card says what happened and its peak g-force, and stays a few seconds after the event."/>
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="20,4,0,0">
-                            <CheckBox x:Name="TrafficLightBox" Content="A traffic light"/>
-                            <local:InfoTip Text="Green, yellow and red lamps in a row. An event flashes yellow or red for as long as a card would show. Between events one lamp stays lit for the recent driving. The light is hidden while the game is paused."/>
-                        </StackPanel>
-                        <Grid Margin="40,4,0,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="50"/>
-                                <ColumnDefinition Width="150"/>
-                                <ColumnDefinition Width="50"/>
-                                <ColumnDefinition Width="160"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="Where" VerticalAlignment="Center"/>
-                            <ComboBox x:Name="TrafficLightCornerBox" Grid.Column="1" Margin="0,3"/>
-                            <TextBlock Grid.Column="2" Text="Size" VerticalAlignment="Center" Margin="12,0,0,0"/>
-                            <Slider x:Name="TrafficLightScaleSlider" Grid.Column="3" Minimum="0.6" Maximum="3" Margin="0,4"
-                                    TickFrequency="0.1" IsSnapToTickEnabled="True"/>
-                            <TextBlock Grid.Column="4" Margin="8,0,0,0" VerticalAlignment="Center"
-                                       Text="{Binding Value, ElementName=TrafficLightScaleSlider, StringFormat=x{0:0.0}}"/>
-                        </Grid>
-                        <StackPanel Orientation="Horizontal" Margin="40,4,0,0">
-                            <TextBlock Text="Remember events for" VerticalAlignment="Center" Width="130"/>
-                            <ComboBox x:Name="TrafficLightMinutesBox" Width="60"/>
-                            <TextBlock Text="in-game minutes of driving" VerticalAlignment="Center" Margin="6,0,0,0"/>
-                            <local:InfoTip Text="Between events the light shows how the last stretch of driving went. Each event drops out once you've driven this far past it: 60 game minutes are about 3 real minutes on roads. Standing still or a paused game doesn't age it."/>
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="40,6,0,0">
-                            <TextBlock Text="Strictness" VerticalAlignment="Center" Width="130"/>
-                            <ComboBox x:Name="TrafficLightStrictnessBox" Width="300"/>
-                            <local:InfoTip Text="A yellow event counts 1 point, a red one 2. The light stays yellow or red once the remembered events reach these points, whatever the number of minutes above: Realistic yellow from 2 and red from 4 (GreenRoad over an hour), Normal 4 and 8, Relaxed 8 and 16."/>
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="40,6,0,0">
-                            <TextBlock Text="An event" VerticalAlignment="Center" Width="130"/>
-                            <ComboBox x:Name="TrafficLightEventsBox" Width="220"/>
-                            <local:InfoTip Text="Flashes: the event's lamp (yellow or red) blinks. Lights up: it's lit steady instead. Doesn't show: the light only ever shows the recent driving, and an event shows there once it's counted."/>
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="40,6,0,0">
-                            <TextBlock Text="Flash speed" VerticalAlignment="Center" Width="130"/>
-                            <ComboBox x:Name="TrafficLightFlashBox" Width="220"/>
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="40,6,0,0">
-                            <TextBlock Text="After the event, for" VerticalAlignment="Center" Width="130"/>
-                            <ComboBox x:Name="TrafficLightHoldBox" Width="60"/>
-                            <TextBlock Text="seconds" VerticalAlignment="Center" Margin="6,0,0,0"/>
-                            <local:InfoTip Text="The light shows an event while it's going on and for this long after it ends; 4 seconds is as long as its card stays. 0: only while it's going on."/>
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
-                            <CheckBox x:Name="GMeterBox" Click="GMeter_Click" Content="Show the live g-force meter"/>
-                            <local:InfoTip Text="A small floating window with now and peak in each direction, coloured by these thresholds: the same reading the alerts use. Drag it where you like; it never takes the game's focus. Works whether the alerts are on or off. Up-and-down g isn't shown: the plugin doesn't send it, and no alert uses it."/>
-                        </StackPanel>
-                        <local:Heading Text="Thresholds"
-                                       Info="Coaches and trucks each take their thresholds from one of: the defaults (coaches 0.35 / 0.7 g, trucks 0.4 / 0.8 g, in every direction); the coach mod (the passengers' g-force limits on the Coach passengers page: yellow at the normal limit, red at the harsh one, cornering from the limit across the coach, accelerating and braking from the one along it); or your own numbers. The defaults and the coach mod can be relaxed by 10% or 20%."/>
-                        <Grid Margin="0,4,0,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="80"/>
-                                <ColumnDefinition Width="220"/>
-                                <ColumnDefinition Width="160"/>
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition/>
-                                <RowDefinition/>
-                                <RowDefinition/>
-                            </Grid.RowDefinitions>
-                            <TextBlock Grid.Column="1" Text="Thresholds from" Foreground="#5A5A5A"/>
-                            <TextBlock Grid.Column="2" Text="Relax" Foreground="#5A5A5A"/>
-                            <TextBlock Grid.Row="1" Text="Coaches" VerticalAlignment="Center"/>
-                            <ComboBox x:Name="CoachSourceBox" Grid.Row="1" Grid.Column="1" Margin="0,3,8,3" SelectionChanged="AlertSource_Changed"/>
-                            <ComboBox x:Name="CoachRelaxBox" Grid.Row="1" Grid.Column="2" Margin="0,3,8,3" SelectionChanged="AlertSource_Changed"/>
-                            <TextBlock Grid.Row="2" Text="Trucks" VerticalAlignment="Center"/>
-                            <ComboBox x:Name="TruckSourceBox" Grid.Row="2" Grid.Column="1" Margin="0,3,8,3" SelectionChanged="AlertSource_Changed"/>
-                            <ComboBox x:Name="TruckRelaxBox" Grid.Row="2" Grid.Column="2" Margin="0,3,8,3" SelectionChanged="AlertSource_Changed"/>
-                        </Grid>
-                        <Grid Margin="20,8,0,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="130"/>
-                                <ColumnDefinition Width="70"/>
-                                <ColumnDefinition Width="70"/>
-                                <ColumnDefinition Width="24"/>
-                                <ColumnDefinition Width="70"/>
-                                <ColumnDefinition Width="70"/>
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition/>
-                                <RowDefinition/>
-                                <RowDefinition/>
-                                <RowDefinition/>
-                                <RowDefinition/>
-                            </Grid.RowDefinitions>
-                            <TextBlock Grid.Column="1" Grid.ColumnSpan="2" Text="Coaches" FontWeight="SemiBold"/>
-                            <TextBlock Grid.Column="4" Grid.ColumnSpan="2" Text="Trucks" FontWeight="SemiBold"/>
-                            <TextBlock Grid.Row="1" Grid.Column="1" Text="Yellow (g)" Foreground="#8A6A00"/>
-                            <TextBlock Grid.Row="1" Grid.Column="2" Text="Red (g)" Foreground="#B3261E"/>
-                            <TextBlock Grid.Row="1" Grid.Column="4" Text="Yellow (g)" Foreground="#8A6A00"/>
-                            <TextBlock Grid.Row="1" Grid.Column="5" Text="Red (g)" Foreground="#B3261E"/>
-                            <TextBlock Grid.Row="2" Text="Acceleration" VerticalAlignment="Center"/>
-                            <TextBox x:Name="CoachAccelYellowBox" Grid.Row="2" Grid.Column="1" Margin="0,3,8,3"/>
-                            <TextBox x:Name="CoachAccelRedBox" Grid.Row="2" Grid.Column="2" Margin="0,3,8,3"/>
-                            <TextBox x:Name="TruckAccelYellowBox" Grid.Row="2" Grid.Column="4" Margin="0,3,8,3"/>
-                            <TextBox x:Name="TruckAccelRedBox" Grid.Row="2" Grid.Column="5" Margin="0,3,8,3"/>
-                            <TextBlock Grid.Row="3" Text="Braking" VerticalAlignment="Center"/>
-                            <TextBox x:Name="CoachBrakeYellowBox" Grid.Row="3" Grid.Column="1" Margin="0,3,8,3"/>
-                            <TextBox x:Name="CoachBrakeRedBox" Grid.Row="3" Grid.Column="2" Margin="0,3,8,3"/>
-                            <TextBox x:Name="TruckBrakeYellowBox" Grid.Row="3" Grid.Column="4" Margin="0,3,8,3"/>
-                            <TextBox x:Name="TruckBrakeRedBox" Grid.Row="3" Grid.Column="5" Margin="0,3,8,3"/>
-                            <TextBlock Grid.Row="4" Text="Cornering" VerticalAlignment="Center"/>
-                            <TextBox x:Name="CoachCornerYellowBox" Grid.Row="4" Grid.Column="1" Margin="0,3,8,3"/>
-                            <TextBox x:Name="CoachCornerRedBox" Grid.Row="4" Grid.Column="2" Margin="0,3,8,3"/>
-                            <TextBox x:Name="TruckCornerYellowBox" Grid.Row="4" Grid.Column="4" Margin="0,3,8,3"/>
-                            <TextBox x:Name="TruckCornerRedBox" Grid.Row="4" Grid.Column="5" Margin="0,3,8,3"/>
-                        </Grid>
-                        <TextBlock x:Name="CoachThresholdNote" Style="{StaticResource Note}" Margin="20,2,0,0"/>
-                        <CheckBox x:Name="SpeedingBox" Margin="20,6,0,0"
-                                  Content="Speeding alerts (needs a speed limit from the route advisor)"/>
-                        <Border Style="{StaticResource ApplyBar}">
-                            <StackPanel>
-                                <StackPanel Orientation="Horizontal">
-                                    <Button Content="Apply" Click="ApplyAlerts_Click"/>
-                                    <Button Content="Default thresholds" Click="DefaultThresholds_Click"/>
-                                </StackPanel>
-                                <TextBlock x:Name="AlertsStatus" Style="{StaticResource Status}" Margin="0,6,0,0"/>
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
-                </ScrollViewer>
-            </TabItem>
-
-            <TabItem x:Name="OpenmaticsTab" Header="Driver panel">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel Style="{StaticResource Page}">
-                        <local:PageHeader Title="Driver panel" Subtitle="The Openmatics panel from the OMSI Volvo/Wright buses: four lights for high revs, speeding, idling and hard braking."
-                                          Needs="Plugin|App open while driving|Borderless or windowed game"
-                                          Info="A small black panel whose icons light red: high revs (with a heavy foot), speeding, the engine idling too long, and hard braking. Unlike the driving alerts it reads the engine and the pedals, not g-forces, so it counts nothing in trips or job summaries. The rules start as the OMSI script has them; each can be changed below. It needs the plugin from 0.17.0 or later (it sends the engine's revs and the pedals)."/>
-                        <TextBlock x:Name="OpenmaticsPluginStatus" Style="{StaticResource Status}"/>
-
-                        <local:Heading Text="Show it"/>
-                        <StackPanel Orientation="Horizontal">
-                            <CheckBox x:Name="OpenmaticsCoachBox" Content="In coaches" Margin="0,0,24,0"/>
-                            <CheckBox x:Name="OpenmaticsTruckBox" Content="In trucks"/>
-                        </StackPanel>
-                        <Grid Margin="0,6,0,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="130"/>
-                                <ColumnDefinition Width="220"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition/>
-                                <RowDefinition/>
-                                <RowDefinition/>
-                            </Grid.RowDefinitions>
-                            <TextBlock Text="Where" VerticalAlignment="Center"/>
-                            <ComboBox x:Name="OpenmaticsCornerBox" Grid.Column="1" Margin="0,3"/>
-                            <TextBlock Grid.Row="1" Text="Size" VerticalAlignment="Center"/>
-                            <Slider x:Name="OpenmaticsScaleSlider" Grid.Row="1" Grid.Column="1" Minimum="0.6" Maximum="3" Margin="0,4"
-                                    TickFrequency="0.1" IsSnapToTickEnabled="True"/>
-                            <TextBlock Grid.Row="1" Grid.Column="2" Margin="8,0,0,0" VerticalAlignment="Center"
-                                       Text="{Binding Value, ElementName=OpenmaticsScaleSlider, StringFormat=x{0:0.0}}"/>
-                            <TextBlock Grid.Row="2" Text="Beep" VerticalAlignment="Center"/>
-                            <ComboBox x:Name="OpenmaticsBeepBox" Grid.Row="2" Grid.Column="1" Margin="0,3"/>
-                        </Grid>
-
-                        <local:Heading Text="When each light comes on"
-                                       Info="The numbers start as the OMSI script has them. Revs and braking come on past one point and go off below a lower one, so they don't flicker. Idling counts real minutes with the engine on and the throttle (or cruise control) off, and starts again as soon as the throttle moves."/>
-                        <Grid Margin="0,4,0,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="110"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition/>
-                                <RowDefinition/>
-                                <RowDefinition/>
-                                <RowDefinition/>
-                                <RowDefinition/>
-                                <RowDefinition/>
-                            </Grid.RowDefinitions>
-                            <TextBlock Text="High revs" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="0,3">
-                                <TextBlock Text="Above" VerticalAlignment="Center"/>
-                                <TextBox x:Name="OmRevsBox" Width="60" Margin="6,0"/>
-                                <TextBlock Text="rpm with the throttle past" VerticalAlignment="Center"/>
-                                <TextBox x:Name="OmRevsThrottleBox" Width="45" Margin="6,0"/>
-                                <TextBlock Text="%; off below" VerticalAlignment="Center"/>
-                                <TextBox x:Name="OmRevsOffBox" Width="60" Margin="6,0"/>
-                                <TextBlock Text="rpm" VerticalAlignment="Center"/>
-                            </StackPanel>
-                            <TextBlock Grid.Row="1" Text="Speeding" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                            <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0,3">
-                                <TextBlock Text="Above" VerticalAlignment="Center"/>
-                                <TextBox x:Name="OmSpeedBox" Width="60" Margin="6,0"/>
-                                <TextBlock Text="km/h" VerticalAlignment="Center"/>
-                            </StackPanel>
-                            <CheckBox x:Name="OmSpeedRoadBox" Grid.Row="2" Grid.Column="1" Margin="0,2,0,4"
-                                      Content="Use the road's limit instead (over it by 10% + 2 km/h, as the Speeding alert counts it)"/>
-                            <TextBlock Grid.Row="3" Text="Idling" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                            <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Margin="0,3">
-                                <TextBlock Text="After" VerticalAlignment="Center"/>
-                                <TextBox x:Name="OmIdleBox" Width="45" Margin="6,0"/>
-                                <TextBlock Text="minutes off the throttle with the engine running" VerticalAlignment="Center"/>
-                            </StackPanel>
-                            <CheckBox x:Name="OmIdleStoppedBox" Grid.Row="4" Grid.Column="1" Margin="0,2,0,4"
-                                      Content="Only while standing still (the original also counts coasting)"/>
-                            <TextBlock Grid.Row="5" Text="Hard braking" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                            <StackPanel Grid.Row="5" Grid.Column="1" Orientation="Horizontal" Margin="0,3">
-                                <TextBlock Text="Brake past" VerticalAlignment="Center"/>
-                                <TextBox x:Name="OmBrakeBox" Width="45" Margin="6,0"/>
-                                <TextBlock Text="% above" VerticalAlignment="Center"/>
-                                <TextBox x:Name="OmBrakeSpeedBox" Width="45" Margin="6,0"/>
-                                <TextBlock Text="km/h; off below" VerticalAlignment="Center"/>
-                                <TextBox x:Name="OmBrakeOffBox" Width="45" Margin="6,0"/>
-                                <TextBlock Text="%" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Grid>
-                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                            <Button Content="The original's rules" Click="OpenmaticsDefaults_Click"/>
-                        </StackPanel>
-
-                        <Border Style="{StaticResource ApplyBar}">
-                            <StackPanel>
-                                <Button Content="Apply" Click="ApplyOpenmatics_Click" HorizontalAlignment="Left"/>
-                                <TextBlock x:Name="OpenmaticsStatus" Style="{StaticResource Status}" Margin="0,6,0,0"/>
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
-                </ScrollViewer>
-            </TabItem>
-
-            <TabItem x:Name="TripTab" Header="Trip summary">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel Style="{StaticResource Page}">
-                        <local:PageHeader Title="Trip summary" Subtitle="Every harsh event of a trip, coach job or truck job, with a GreenRoad-style safety score."
-                                          Needs="Plugin|App open while driving"
-                                          Info="Press Start capturing before you set off and Stop capturing when you arrive. Every harsh acceleration, braking, cornering and speeding event is listed with its time, using the thresholds on the Driving alerts page for the vehicle you're in, whether the alerts show or not (speeding only while Speeding alerts is ticked). Times are the game's clock, which doesn't change with time zones. Click an event for its details. The trip is kept until you start the next one or close the app."/>
-                        <TextBlock x:Name="TripPluginStatus" Style="{StaticResource Status}"/>
-                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                            <CheckBox x:Name="RecordJobsBox" Click="RecordJobs_Click" Content="Keep a summary of every coach job"/>
-                            <CheckBox x:Name="RecordTruckJobsBox" Click="RecordJobs_Click" Content="and every truck job" Margin="16,0,0,0"/>
-                            <local:InfoTip Text="Automatic, from when you take the job to when it's delivered or cancelled: no buttons to press. Needs the plugin and this app open for the whole job. Kept whether the driving alerts are on or off. Coach and truck jobs are kept apart, the last 200 of each; pick one under Show."/>
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                            <TextBlock Text="Show" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                            <ComboBox x:Name="TripSourceBox" Width="520" SelectionChanged="TripSource_Changed"/>
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                            <Button x:Name="StartTripButton" Content="Start capturing" Click="StartTrip_Click" FontWeight="SemiBold"/>
-                            <Button x:Name="StopTripButton" Content="Stop capturing" Click="StopTrip_Click"/>
-                            <Button x:Name="CopyTripButton" Content="Copy summary" Click="CopyTrip_Click"/>
-                            <Button x:Name="ForgetJobButton" Content="Forget this job" Click="ForgetJob_Click"/>
-                        </StackPanel>
-                        <TextBlock x:Name="TripStatus" Style="{StaticResource Status}" Margin="0,6,0,0"/>
-                        <TextBlock x:Name="TripJobDetails" Style="{StaticResource Note}" Visibility="Collapsed"/>
-
-                        <Border x:Name="TripTotals" Background="White" BorderBrush="#D8E0EA" BorderThickness="1" CornerRadius="4"
-                                Padding="16,12" Margin="0,10,0,0">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Margin="0,0,20,0" VerticalAlignment="Center">
-                                    <Border x:Name="TripScoreBadge" Width="76" Height="76" CornerRadius="38" Background="#2E9E5B">
-                                        <TextBlock x:Name="TripScoreText" Foreground="White" FontSize="26" FontWeight="SemiBold"
-                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                    </Border>
-                                    <TextBlock x:Name="TripScoreLabel" HorizontalAlignment="Center" Foreground="#5A5A5A" Margin="0,4,0,0" FontSize="12"/>
-                                </StackPanel>
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock x:Name="TripTotalsText" FontSize="15" TextWrapping="Wrap"/>
-                                    <ItemsControl x:Name="TripCounts" Margin="0,8,0,0">
-                                        <ItemsControl.ItemsPanel>
-                                            <ItemsPanelTemplate>
-                                                <WrapPanel/>
-                                            </ItemsPanelTemplate>
-                                        </ItemsControl.ItemsPanel>
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <StackPanel Orientation="Horizontal" Margin="0,4,22,4">
-                                                    <Grid Width="30" Height="30">
-                                                        <Ellipse Fill="{Binding Fill}"/>
-                                                        <Path Data="{Binding Icon}" Stroke="White" StrokeThickness="1.6" StrokeStartLineCap="Round"
-                                                              StrokeEndLineCap="Round" StrokeLineJoin="Round" Stretch="Uniform" Margin="7"/>
-                                                    </Grid>
-                                                    <StackPanel Margin="8,0,0,0" VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding Category}" FontWeight="SemiBold"/>
-                                                        <TextBlock Text="{Binding Counts}" Foreground="#5A5A5A" FontSize="12"/>
-                                                    </StackPanel>
-                                                </StackPanel>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </StackPanel>
-                            </Grid>
-                        </Border>
-
-                        <Border Background="White" BorderBrush="#D8E0EA" BorderThickness="1" CornerRadius="4" Margin="0,12,0,0">
-                            <StackPanel>
-                                <DockPanel Margin="16,12">
-                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <TextBlock Text="Sort by" VerticalAlignment="Center" Foreground="#5A5A5A" Margin="0,0,6,0"/>
-                                        <ComboBox x:Name="TripSortBox" Width="110" SelectionChanged="TripSort_Changed"/>
-                                        <ComboBox x:Name="TripSortDirectionBox" Width="130" Margin="6,0,0,0" SelectionChanged="TripSort_Changed"/>
-                                    </StackPanel>
-                                    <TextBlock Text="Safety events" FontSize="17" Foreground="#4A4A4A" VerticalAlignment="Center"/>
-                                </DockPanel>
-                                <Border x:Name="TripNoEvents" BorderBrush="#E3E8EE" BorderThickness="0,1,0,0">
-                                    <TextBlock x:Name="TripNoEventsText" Foreground="#5A5A5A" Margin="16,14"/>
-                                </Border>
-                                <ItemsControl x:Name="TripEvents">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Border BorderBrush="#E3E8EE" BorderThickness="0,1,0,0">
-                                                <StackPanel>
-                                                    <Grid>
-                                                    <ToggleButton x:Name="Expand" Cursor="Hand" Focusable="False" IsChecked="{Binding Expanded}">
-                                                        <ToggleButton.Template>
-                                                            <ControlTemplate TargetType="ToggleButton">
-                                                                <Border x:Name="Back" Background="Transparent">
-                                                                    <ContentPresenter/>
-                                                                </Border>
-                                                                <ControlTemplate.Triggers>
-                                                                    <Trigger Property="IsMouseOver" Value="True">
-                                                                        <Setter TargetName="Back" Property="Background" Value="#F5F8FB"/>
-                                                                    </Trigger>
-                                                                </ControlTemplate.Triggers>
-                                                            </ControlTemplate>
-                                                        </ToggleButton.Template>
-                                                        <Grid Margin="16,10">
-                                                            <Grid.ColumnDefinitions>
-                                                                <ColumnDefinition Width="Auto"/>
-                                                                <ColumnDefinition Width="*"/>
-                                                                <ColumnDefinition Width="Auto"/>
-                                                            </Grid.ColumnDefinitions>
-                                                            <Grid Width="56" Height="56" VerticalAlignment="Center">
-                                                                <Ellipse Fill="#EFEFEF"/>
-                                                                <Ellipse Fill="{Binding Fill}" Margin="5"/>
-                                                                <Path Data="{Binding Icon}" Stroke="White" StrokeThickness="2.4" StrokeStartLineCap="Round"
-                                                                      StrokeEndLineCap="Round" StrokeLineJoin="Round" Stretch="Uniform" Margin="17"/>
-                                                            </Grid>
-                                                            <StackPanel Grid.Column="1" Margin="16,0,8,0" VerticalAlignment="Center">
-                                                                <TextBlock Text="{Binding Category}" FontSize="16"/>
-                                                                <TextBlock Text="{Binding Variant}" Foreground="#8A8A8A" TextTrimming="CharacterEllipsis"/>
-                                                                <TextBlock Text="{Binding Time}" Foreground="#5A5A5A"/>
-                                                            </StackPanel>
-                                                            <Path Grid.Column="2" Data="M 0,0 L 8,8 L 16,0" Stroke="#8A8A8A" StrokeThickness="1.5"
-                                                                  VerticalAlignment="Center" Margin="0,0,6,0" RenderTransformOrigin="0.5,0.5">
-                                                                <Path.RenderTransform>
-                                                                    <RotateTransform Angle="{Binding IsChecked, ElementName=Expand, Converter={StaticResource ChevronAngle}}"/>
-                                                                </Path.RenderTransform>
-                                                            </Path>
-                                                        </Grid>
-                                                    </ToggleButton>
-                                                    <!-- Over the row, not in it, so a click removes without opening the row. -->
-                                                    <Button Content="Remove" Click="RemoveTripEvent_Click" HorizontalAlignment="Right" VerticalAlignment="Center"
-                                                            Margin="0,0,48,0" Padding="8,2" ToolTip="Take this event off the list: it no longer counts in the score"/>
-                                                    </Grid>
-                                                    <ItemsControl ItemsSource="{Binding Details}" Margin="88,0,16,12" ItemTemplate="{StaticResource KeyValueRow}"
-                                                                  Visibility="{Binding IsChecked, ElementName=Expand, Converter={StaticResource BoolToVisible}}"/>
-                                                </StackPanel>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
                             </StackPanel>
                         </Border>
                     </StackPanel>

@@ -36,7 +36,6 @@ public class SpeedLimiterTests
         var text = Encoding.UTF8.GetString(bytes);
         var doc = SiiDocument.Parse(bytes);
         Assert.Equal("120", doc.GetValue("game_data", SpeedLimiter.TruckKey));
-        Assert.Null(doc.GetValue("game_data", SpeedLimiter.BusKey));
         // Everything the game has stays, unlike the Workshop mod that dropped 1.62's garages and a mirror.
         Assert.Contains("prefab.43002", text);
         Assert.Contains("front2 mirror", text);
@@ -46,9 +45,9 @@ public class SpeedLimiterTests
     [Fact]
     public void MphIsTurnedIntoKmhForTheGame()
     {
-        var doc = Built(Settings(truck: 90, coach: new LimiterSpeed(56, SpeedUnit.Mph)));
-        Assert.Equal("90", doc.GetValue("game_data", SpeedLimiter.TruckKey));
-        Assert.Equal("90.1", doc.GetValue("game_data", SpeedLimiter.BusKey));
+        var s = Settings(truck: 0);
+        s.Truck = new LimiterSpeed(56, SpeedUnit.Mph);
+        Assert.Equal("90.1", Built(s).GetValue("game_data", SpeedLimiter.TruckKey));
     }
 
     [Fact]
@@ -68,7 +67,7 @@ public class SpeedLimiterTests
     }
 
     [Fact]
-    public void CoachesAlsoChangeTheirInteriors()
+    public void CoachesChangeOnlyTheirInteriors()
     {
         var game = new InMemoryGameFiles(new Dictionary<string, byte[]>
         {
@@ -76,7 +75,7 @@ public class SpeedLimiterTests
             [SpeedLimiter.CoachInteriors[4]] = Encoding.UTF8.GetBytes(Interior),
         });
         var files = SpeedLimiter.Files(game, Settings(coach: new LimiterSpeed(110, SpeedUnit.Kmh)));
-        Assert.Equal(2, files.Count); // game_data and the one interior this game has
+        Assert.Single(files); // the one interior this game has; game_data's bus_speed_limit does nothing
         var interior = SiiDocument.Parse(files[SpeedLimiter.CoachInteriors[4]]);
         Assert.Equal("110", interior.GetValue("accessory_interior_data", SpeedLimiter.InteriorKey));
         Assert.Contains("@include \"animations.sui\"", Encoding.UTF8.GetString(files[SpeedLimiter.CoachInteriors[4]]));

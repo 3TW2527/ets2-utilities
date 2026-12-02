@@ -21,9 +21,9 @@ public partial class MainWindow
 
     bool _showingLimiter;
 
-    (CheckBox On, ComboBox Preset, TextBox Value, ComboBox Unit, TextBlock Kmh) LimiterRow(bool coach) => coach
-        ? (LimiterCoachBox, LimiterCoachPreset, LimiterCoachValue, LimiterCoachUnit, LimiterCoachKmh)
-        : (LimiterTruckBox, LimiterTruckPreset, LimiterTruckValue, LimiterTruckUnit, LimiterTruckKmh);
+    (CheckBox On, ComboBox Preset, TextBox Value, ComboBox Unit) LimiterRow(bool coach) => coach
+        ? (LimiterCoachBox, LimiterCoachPreset, LimiterCoachValue, LimiterCoachUnit)
+        : (LimiterTruckBox, LimiterTruckPreset, LimiterTruckValue, LimiterTruckUnit);
 
     void RefreshLimiter()
     {
@@ -55,12 +55,11 @@ public partial class MainWindow
         ShowLimiterKmh(coach);
     }
 
-    /// <summary>The km/h the game will get, and the preset that matches what's typed (else Custom).</summary>
+    /// <summary>Picks the preset that matches what's typed (else Custom), which also shows mph in km/h.</summary>
     void ShowLimiterKmh(bool coach)
     {
         var row = LimiterRow(coach);
         var speed = ReadLimiterOrNull(coach);
-        row.Kmh.Text = speed is null ? "Enter a number" : speed.Unit == SpeedUnit.Mph ? $"= {speed.Kmh:0.#} km/h" : "";
         var was = _showingLimiter;
         _showingLimiter = true;
         row.Preset.SelectedItem = LimiterPresets.FirstOrDefault(p => p.Speed == speed) ?? LimiterPresets[^1];
