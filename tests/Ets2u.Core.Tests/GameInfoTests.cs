@@ -184,3 +184,14 @@ public class GameInfoLocalTests(ITestOutputHelper output)
         Assert.All(info.Cities, c => Assert.False(string.IsNullOrEmpty(c.Country), c.Token));
     }
 }
+
+public class ConsoleNameTests
+{
+    [Theory]
+    [InlineData("Cologne", "Köln", "goto Köln")]
+    [InlineData("Kraków", "Kraków", "goto Kraków")]
+    [InlineData("Sofia", "София", "goto Sofia")]
+    [InlineData("Thessaloniki", "Θεσσαλονίκη", "goto Thessaloniki")]
+    public void TheConsoleGetsLatinLetters(string english, string local, string expected) =>
+        Assert.Equal(expected, new Ets2u.Core.Info.CityInfo("x", english, local, "c", "C", "base").GotoCommand);
+}

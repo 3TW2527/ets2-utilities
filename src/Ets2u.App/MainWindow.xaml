@@ -470,6 +470,193 @@
             <!-- ================= WHILE YOU DRIVE (the plugin) ================= -->
             <TabItem Header="WHILE YOU DRIVE" Tag="group" IsEnabled="False" Focusable="False"/>
 
+            <TabItem x:Name="DrivingTab" Header="Driving view">
+                <Grid Background="#12161B">
+                    <Grid.Resources>
+                        <Style TargetType="Border" x:Key="Card">
+                            <Setter Property="Background" Value="#1C232B"/>
+                            <Setter Property="CornerRadius" Value="10"/>
+                            <Setter Property="Padding" Value="18,14"/>
+                            <Setter Property="Margin" Value="6"/>
+                        </Style>
+                        <Style TargetType="TextBlock" x:Key="Label">
+                            <Setter Property="Foreground" Value="#8B98A6"/>
+                            <Setter Property="FontSize" Value="13"/>
+                            <Setter Property="FontWeight" Value="SemiBold"/>
+                        </Style>
+                        <Style TargetType="TextBlock" x:Key="Big">
+                            <Setter Property="Foreground" Value="#E8EDF2"/>
+                            <Setter Property="FontWeight" Value="SemiBold"/>
+                        </Style>
+                        <!-- A table's row label and its value. -->
+                        <Style TargetType="TextBlock" x:Key="Cell">
+                            <Setter Property="Foreground" Value="#8B98A6"/>
+                            <Setter Property="FontSize" Value="16"/>
+                            <Setter Property="FontWeight" Value="SemiBold"/>
+                            <Setter Property="VerticalAlignment" Value="Center"/>
+                            <Setter Property="Margin" Value="0,5,12,5"/>
+                        </Style>
+                        <Style TargetType="TextBlock" x:Key="Value">
+                            <Setter Property="Foreground" Value="#E8EDF2"/>
+                            <Setter Property="FontSize" Value="18"/>
+                            <Setter Property="FontWeight" Value="SemiBold"/>
+                            <Setter Property="VerticalAlignment" Value="Center"/>
+                            <Setter Property="TextWrapping" Value="Wrap"/>
+                            <Setter Property="Margin" Value="0,5,0,5"/>
+                        </Style>
+                        <Style TargetType="Border" x:Key="Rule">
+                            <Setter Property="BorderBrush" Value="#2A333D"/>
+                            <Setter Property="BorderThickness" Value="0,0,0,1"/>
+                            <Setter Property="Grid.ColumnSpan" Value="2"/>
+                        </Style>
+                        <Style TargetType="Ellipse" x:Key="Lamp">
+                            <Setter Property="Width" Value="62"/>
+                            <Setter Property="Height" Value="62"/>
+                            <Setter Property="Margin" Value="0,0,12,0"/>
+                        </Style>
+                    </Grid.Resources>
+                    <Viewbox Stretch="Uniform" Margin="10">
+                        <Grid Width="980">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="36"/>
+                                <RowDefinition Height="Auto" MinHeight="250"/>
+                                <RowDefinition Height="Auto" MinHeight="300"/>
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="330"/>
+                                <ColumnDefinition Width="260"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Top line: the game's clock and what's going on. -->
+                            <DockPanel Grid.ColumnSpan="3" Margin="8,0">
+                                <TextBlock x:Name="DriveClock" DockPanel.Dock="Right" Style="{StaticResource Big}" FontSize="22" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="DriveState" Style="{StaticResource Label}" FontSize="16" VerticalAlignment="Center"/>
+                            </DockPanel>
+
+                            <!-- The traffic light. -->
+                            <Border Grid.Row="1" Style="{StaticResource Card}">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource Label}" Text="RECENT DRIVING"/>
+                                    <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                                        <Ellipse x:Name="DriveLampGreen" Style="{StaticResource Lamp}"/>
+                                        <Ellipse x:Name="DriveLampYellow" Style="{StaticResource Lamp}"/>
+                                        <Ellipse x:Name="DriveLampRed" Style="{StaticResource Lamp}" Margin="0"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                                        <TextBlock x:Name="DrivePoints" Style="{StaticResource Big}" FontSize="44"/>
+                                        <TextBlock x:Name="DrivePointsOf" Style="{StaticResource Label}" FontSize="20" VerticalAlignment="Bottom" Margin="8,0,0,8"/>
+                                    </StackPanel>
+                                    <TextBlock x:Name="DriveLightNote" Style="{StaticResource Label}"/>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Speed. -->
+                            <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource Card}">
+                                <Grid>
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource Label}" Text="SPEED"/>
+                                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                            <TextBlock x:Name="DriveSpeed" Style="{StaticResource Big}" FontSize="96"/>
+                                            <TextBlock Style="{StaticResource Label}" FontSize="20" Text="km/h" VerticalAlignment="Bottom" Margin="6,0,0,22"/>
+                                        </StackPanel>
+                                        <TextBlock x:Name="DriveSpeedMph" Style="{StaticResource Label}" FontSize="20"/>
+                                    </StackPanel>
+                                    <Grid x:Name="DriveLimitSign" Width="64" Height="64" HorizontalAlignment="Right" VerticalAlignment="Top">
+                                        <Ellipse Fill="White" Stroke="#D32F2F" StrokeThickness="7"/>
+                                        <TextBlock x:Name="DriveLimit" FontSize="24" FontWeight="Bold" Foreground="#111"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Grid>
+                                </Grid>
+                            </Border>
+
+                            <!-- The job: where it's going and when, on the game's clock. -->
+                            <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource Card}">
+                                <StackPanel>
+                                    <TextBlock x:Name="DriveJobLabel" Style="{StaticResource Label}" Text="JOB"/>
+                                    <TextBlock x:Name="DriveRoute" Style="{StaticResource Big}" FontSize="24" Margin="0,4,0,4" TextWrapping="Wrap"/>
+                                    <TextBlock x:Name="DriveStage" Style="{StaticResource Label}" FontSize="16" TextWrapping="Wrap"/>
+                                    <Grid x:Name="DriveJobTable">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="96"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+                                        <Border Style="{StaticResource Rule}"/>
+                                        <Border Grid.Row="1" Style="{StaticResource Rule}"/>
+                                        <Border Grid.Row="2" Style="{StaticResource Rule}"/>
+                                        <Border x:Name="DriveEtaRule" Grid.Row="3" Style="{StaticResource Rule}"/>
+                                        <TextBlock Style="{StaticResource Cell}" Text="Start"/>
+                                        <TextBlock x:Name="DriveSchedStart" Grid.Column="1" Style="{StaticResource Value}"/>
+                                        <TextBlock Grid.Row="1" Style="{StaticResource Cell}" Text="Next stop"/>
+                                        <TextBlock x:Name="DriveNext" Grid.Row="1" Grid.Column="1" Style="{StaticResource Value}"/>
+                                        <TextBlock Grid.Row="2" Style="{StaticResource Cell}" Text="Due there"/>
+                                        <TextBlock x:Name="DriveDue" Grid.Row="2" Grid.Column="1" Style="{StaticResource Value}"/>
+                                        <TextBlock x:Name="DriveEtaLabel" Grid.Row="3" Style="{StaticResource Cell}" Text="ETA"/>
+                                        <TextBlock x:Name="DriveEta" Grid.Row="3" Grid.Column="1" Style="{StaticResource Value}"/>
+                                        <TextBlock Grid.Row="4" Style="{StaticResource Cell}" Text="End"/>
+                                        <TextBlock x:Name="DriveSchedEnd" Grid.Row="4" Grid.Column="1" Style="{StaticResource Value}"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Events of the trip or job: a column per kind, a row per level. -->
+                            <Border Grid.Row="2" Grid.ColumnSpan="2" Style="{StaticResource Card}">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource Label}" Text="SAFETY EVENTS"/>
+                                    <Grid x:Name="DriveEventsTable" Margin="0,8,0,0"/>
+                                </DockPanel>
+                            </Border>
+
+                            <!-- The trip or job in figures: score, totals, the latest event. -->
+                            <Border Grid.Row="2" Grid.Column="2" Style="{StaticResource Card}">
+                                <DockPanel>
+                                    <TextBlock x:Name="DriveSummaryLabel" DockPanel.Dock="Top" Style="{StaticResource Label}" Text="SUMMARY" TextWrapping="Wrap"/>
+                                    <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Label}" FontSize="12" FontWeight="Normal" Margin="0,8,0,0" TextWrapping="Wrap"
+                                               Text="Press F5 to clear these counts. The job's own summary keeps every event."/>
+                                    <Grid Margin="0,6,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="104"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" MinHeight="62"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+                                        <Border Style="{StaticResource Rule}"/>
+                                        <Border Grid.Row="1" Style="{StaticResource Rule}"/>
+                                        <Border Grid.Row="2" Style="{StaticResource Rule}"/>
+                                        <Border Grid.Row="3" Style="{StaticResource Rule}"/>
+                                        <TextBlock Style="{StaticResource Cell}" Text="Safety score"/>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock x:Name="DriveScore" Style="{StaticResource Big}" FontSize="44"/>
+                                            <TextBlock x:Name="DriveScoreLabel" Style="{StaticResource Label}" FontSize="16" VerticalAlignment="Bottom" Margin="10,0,0,10"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Row="1" Style="{StaticResource Cell}" Text="Driving"/>
+                                        <TextBlock x:Name="DriveTime" Grid.Row="1" Grid.Column="1" Style="{StaticResource Value}"/>
+                                        <TextBlock Grid.Row="2" Style="{StaticResource Cell}" Text="Distance"/>
+                                        <TextBlock x:Name="DriveDistance" Grid.Row="2" Grid.Column="1" Style="{StaticResource Value}"/>
+                                        <TextBlock Grid.Row="3" Style="{StaticResource Cell}" Text="Top speed"/>
+                                        <TextBlock x:Name="DriveTop" Grid.Row="3" Grid.Column="1" Style="{StaticResource Value}"/>
+                                        <TextBlock Grid.Row="4" Style="{StaticResource Cell}" Text="Last event"/>
+                                        <TextBlock x:Name="DriveLast" Grid.Row="4" Grid.Column="1" Style="{StaticResource Value}" FontSize="16"/>
+                                    </Grid>
+                                </DockPanel>
+                            </Border>
+                        </Grid>
+                    </Viewbox>
+                </Grid>
+            </TabItem>
+
             <TabItem x:Name="BusDisplayTab" Header="Destination display">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Style="{StaticResource Page}">
@@ -1067,192 +1254,6 @@
                 </ScrollViewer>
             </TabItem>
 
-            <TabItem x:Name="DrivingTab" Header="Driving view">
-                <Grid Background="#12161B">
-                    <Grid.Resources>
-                        <Style TargetType="Border" x:Key="Card">
-                            <Setter Property="Background" Value="#1C232B"/>
-                            <Setter Property="CornerRadius" Value="10"/>
-                            <Setter Property="Padding" Value="18,14"/>
-                            <Setter Property="Margin" Value="6"/>
-                        </Style>
-                        <Style TargetType="TextBlock" x:Key="Label">
-                            <Setter Property="Foreground" Value="#8B98A6"/>
-                            <Setter Property="FontSize" Value="13"/>
-                            <Setter Property="FontWeight" Value="SemiBold"/>
-                        </Style>
-                        <Style TargetType="TextBlock" x:Key="Big">
-                            <Setter Property="Foreground" Value="#E8EDF2"/>
-                            <Setter Property="FontWeight" Value="SemiBold"/>
-                        </Style>
-                        <!-- A table's row label and its value. -->
-                        <Style TargetType="TextBlock" x:Key="Cell">
-                            <Setter Property="Foreground" Value="#8B98A6"/>
-                            <Setter Property="FontSize" Value="16"/>
-                            <Setter Property="FontWeight" Value="SemiBold"/>
-                            <Setter Property="VerticalAlignment" Value="Center"/>
-                            <Setter Property="Margin" Value="0,5,12,5"/>
-                        </Style>
-                        <Style TargetType="TextBlock" x:Key="Value">
-                            <Setter Property="Foreground" Value="#E8EDF2"/>
-                            <Setter Property="FontSize" Value="18"/>
-                            <Setter Property="FontWeight" Value="SemiBold"/>
-                            <Setter Property="VerticalAlignment" Value="Center"/>
-                            <Setter Property="TextWrapping" Value="Wrap"/>
-                            <Setter Property="Margin" Value="0,5,0,5"/>
-                        </Style>
-                        <Style TargetType="Border" x:Key="Rule">
-                            <Setter Property="BorderBrush" Value="#2A333D"/>
-                            <Setter Property="BorderThickness" Value="0,0,0,1"/>
-                            <Setter Property="Grid.ColumnSpan" Value="2"/>
-                        </Style>
-                        <Style TargetType="Ellipse" x:Key="Lamp">
-                            <Setter Property="Width" Value="62"/>
-                            <Setter Property="Height" Value="62"/>
-                            <Setter Property="Margin" Value="0,0,12,0"/>
-                        </Style>
-                    </Grid.Resources>
-                    <Viewbox Stretch="Uniform" Margin="10">
-                        <Grid Width="980">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="36"/>
-                                <RowDefinition Height="Auto" MinHeight="250"/>
-                                <RowDefinition Height="Auto" MinHeight="300"/>
-                            </Grid.RowDefinitions>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="330"/>
-                                <ColumnDefinition Width="260"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-
-                            <!-- Top line: the game's clock and what's going on. -->
-                            <DockPanel Grid.ColumnSpan="3" Margin="8,0">
-                                <TextBlock x:Name="DriveClock" DockPanel.Dock="Right" Style="{StaticResource Big}" FontSize="22" VerticalAlignment="Center"/>
-                                <TextBlock x:Name="DriveState" Style="{StaticResource Label}" FontSize="16" VerticalAlignment="Center"/>
-                            </DockPanel>
-
-                            <!-- The traffic light. -->
-                            <Border Grid.Row="1" Style="{StaticResource Card}">
-                                <StackPanel>
-                                    <TextBlock Style="{StaticResource Label}" Text="RECENT DRIVING"/>
-                                    <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
-                                        <Ellipse x:Name="DriveLampGreen" Style="{StaticResource Lamp}"/>
-                                        <Ellipse x:Name="DriveLampYellow" Style="{StaticResource Lamp}"/>
-                                        <Ellipse x:Name="DriveLampRed" Style="{StaticResource Lamp}" Margin="0"/>
-                                    </StackPanel>
-                                    <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
-                                        <TextBlock x:Name="DrivePoints" Style="{StaticResource Big}" FontSize="44"/>
-                                        <TextBlock x:Name="DrivePointsOf" Style="{StaticResource Label}" FontSize="20" VerticalAlignment="Bottom" Margin="8,0,0,8"/>
-                                    </StackPanel>
-                                    <TextBlock x:Name="DriveLightNote" Style="{StaticResource Label}"/>
-                                </StackPanel>
-                            </Border>
-
-                            <!-- Speed. -->
-                            <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource Card}">
-                                <Grid>
-                                    <StackPanel>
-                                        <TextBlock Style="{StaticResource Label}" Text="SPEED"/>
-                                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                                            <TextBlock x:Name="DriveSpeed" Style="{StaticResource Big}" FontSize="96"/>
-                                            <TextBlock Style="{StaticResource Label}" FontSize="20" Text="km/h" VerticalAlignment="Bottom" Margin="6,0,0,22"/>
-                                        </StackPanel>
-                                        <TextBlock x:Name="DriveSpeedMph" Style="{StaticResource Label}" FontSize="20"/>
-                                    </StackPanel>
-                                    <Grid x:Name="DriveLimitSign" Width="64" Height="64" HorizontalAlignment="Right" VerticalAlignment="Top">
-                                        <Ellipse Fill="White" Stroke="#D32F2F" StrokeThickness="7"/>
-                                        <TextBlock x:Name="DriveLimit" FontSize="24" FontWeight="Bold" Foreground="#111"
-                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                    </Grid>
-                                </Grid>
-                            </Border>
-
-                            <!-- The job: where it's going and when, on the game's clock. -->
-                            <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource Card}">
-                                <StackPanel>
-                                    <TextBlock x:Name="DriveJobLabel" Style="{StaticResource Label}" Text="JOB"/>
-                                    <TextBlock x:Name="DriveRoute" Style="{StaticResource Big}" FontSize="24" Margin="0,4,0,4" TextWrapping="Wrap"/>
-                                    <TextBlock x:Name="DriveStage" Style="{StaticResource Label}" FontSize="16" TextWrapping="Wrap"/>
-                                    <Grid x:Name="DriveJobTable">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="96"/>
-                                            <ColumnDefinition Width="*"/>
-                                        </Grid.ColumnDefinitions>
-                                        <Grid.RowDefinitions>
-                                            <RowDefinition Height="Auto"/>
-                                            <RowDefinition Height="Auto"/>
-                                            <RowDefinition Height="Auto"/>
-                                            <RowDefinition Height="Auto"/>
-                                            <RowDefinition Height="Auto"/>
-                                        </Grid.RowDefinitions>
-                                        <Border Style="{StaticResource Rule}"/>
-                                        <Border Grid.Row="1" Style="{StaticResource Rule}"/>
-                                        <Border Grid.Row="2" Style="{StaticResource Rule}"/>
-                                        <Border x:Name="DriveEtaRule" Grid.Row="3" Style="{StaticResource Rule}"/>
-                                        <TextBlock Style="{StaticResource Cell}" Text="Start"/>
-                                        <TextBlock x:Name="DriveSchedStart" Grid.Column="1" Style="{StaticResource Value}"/>
-                                        <TextBlock Grid.Row="1" Style="{StaticResource Cell}" Text="Next stop"/>
-                                        <TextBlock x:Name="DriveNext" Grid.Row="1" Grid.Column="1" Style="{StaticResource Value}"/>
-                                        <TextBlock Grid.Row="2" Style="{StaticResource Cell}" Text="Due there"/>
-                                        <TextBlock x:Name="DriveDue" Grid.Row="2" Grid.Column="1" Style="{StaticResource Value}"/>
-                                        <TextBlock x:Name="DriveEtaLabel" Grid.Row="3" Style="{StaticResource Cell}" Text="ETA"/>
-                                        <TextBlock x:Name="DriveEta" Grid.Row="3" Grid.Column="1" Style="{StaticResource Value}"/>
-                                        <TextBlock Grid.Row="4" Style="{StaticResource Cell}" Text="End"/>
-                                        <TextBlock x:Name="DriveSchedEnd" Grid.Row="4" Grid.Column="1" Style="{StaticResource Value}"/>
-                                    </Grid>
-                                </StackPanel>
-                            </Border>
-
-                            <!-- Events of the trip or job: a column per kind, a row per level. -->
-                            <Border Grid.Row="2" Grid.ColumnSpan="2" Style="{StaticResource Card}">
-                                <DockPanel>
-                                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource Label}" Text="SAFETY EVENTS"/>
-                                    <Grid x:Name="DriveEventsTable" Margin="0,8,0,0"/>
-                                </DockPanel>
-                            </Border>
-
-                            <!-- The trip or job in figures: score, totals, the latest event. -->
-                            <Border Grid.Row="2" Grid.Column="2" Style="{StaticResource Card}">
-                                <DockPanel>
-                                    <TextBlock x:Name="DriveSummaryLabel" DockPanel.Dock="Top" Style="{StaticResource Label}" Text="SUMMARY" TextWrapping="Wrap"/>
-                                    <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Label}" FontSize="12" FontWeight="Normal" Margin="0,8,0,0" TextWrapping="Wrap"
-                                               Text="Press F5 to clear these counts. The job's own summary keeps every event."/>
-                                    <Grid Margin="0,6,0,0">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="104"/>
-                                            <ColumnDefinition Width="*"/>
-                                        </Grid.ColumnDefinitions>
-                                        <Grid.RowDefinitions>
-                                            <RowDefinition Height="Auto" MinHeight="62"/>
-                                            <RowDefinition Height="Auto"/>
-                                            <RowDefinition Height="Auto"/>
-                                            <RowDefinition Height="Auto"/>
-                                            <RowDefinition Height="Auto"/>
-                                        </Grid.RowDefinitions>
-                                        <Border Style="{StaticResource Rule}"/>
-                                        <Border Grid.Row="1" Style="{StaticResource Rule}"/>
-                                        <Border Grid.Row="2" Style="{StaticResource Rule}"/>
-                                        <Border Grid.Row="3" Style="{StaticResource Rule}"/>
-                                        <TextBlock Style="{StaticResource Cell}" Text="Safety score"/>
-                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                            <TextBlock x:Name="DriveScore" Style="{StaticResource Big}" FontSize="44"/>
-                                            <TextBlock x:Name="DriveScoreLabel" Style="{StaticResource Label}" FontSize="16" VerticalAlignment="Bottom" Margin="10,0,0,10"/>
-                                        </StackPanel>
-                                        <TextBlock Grid.Row="1" Style="{StaticResource Cell}" Text="Driving"/>
-                                        <TextBlock x:Name="DriveTime" Grid.Row="1" Grid.Column="1" Style="{StaticResource Value}"/>
-                                        <TextBlock Grid.Row="2" Style="{StaticResource Cell}" Text="Distance"/>
-                                        <TextBlock x:Name="DriveDistance" Grid.Row="2" Grid.Column="1" Style="{StaticResource Value}"/>
-                                        <TextBlock Grid.Row="3" Style="{StaticResource Cell}" Text="Top speed"/>
-                                        <TextBlock x:Name="DriveTop" Grid.Row="3" Grid.Column="1" Style="{StaticResource Value}"/>
-                                        <TextBlock Grid.Row="4" Style="{StaticResource Cell}" Text="Last event"/>
-                                        <TextBlock x:Name="DriveLast" Grid.Row="4" Grid.Column="1" Style="{StaticResource Value}" FontSize="16"/>
-                                    </Grid>
-                                </DockPanel>
-                            </Border>
-                        </Grid>
-                    </Viewbox>
-                </Grid>
-            </TabItem>
 
             <TabItem x:Name="TripTab" Header="Trip summary">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">

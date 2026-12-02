@@ -862,7 +862,8 @@ public partial class MainWindow : Window
             : "Base price in each country, from the game's files, in any currency the game's options offer (at the game's own exchange rates). Countries of map DLCs this PC doesn't have are left out.";
         CityNote.Text = info is null ? ""
             : "Double-click a city (or press Ctrl+C) to copy its name as the game's console expects it, e.g. " +
-              "\"goto Köln\". After goto moves the camera, press Ctrl+F9 to bring the truck there.";
+              "\"goto Köln\". Names in other scripts (Cyrillic, Greek) are copied in English, which the console can type. " +
+              "After goto moves the camera, press Ctrl+F9 to bring the truck there.";
         FilterCities();
     }
 
@@ -903,11 +904,11 @@ public partial class MainWindow : Window
     void UpdateCopyButtons() =>
         CopyCityButton.IsEnabled = CopyGotoButton.IsEnabled = CityGrid.SelectedItem is CityRow;
 
-    void CityGrid_DoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e) => CopyCity(c => c.LocalName);
+    void CityGrid_DoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e) => CopyCity(c => c.ConsoleName);
 
-    void CityGrid_Copy(object sender, System.Windows.Input.ExecutedRoutedEventArgs e) => CopyCity(c => c.LocalName);
+    void CityGrid_Copy(object sender, System.Windows.Input.ExecutedRoutedEventArgs e) => CopyCity(c => c.ConsoleName);
 
-    void CopyCity_Click(object sender, RoutedEventArgs e) => CopyCity(c => c.LocalName);
+    void CopyCity_Click(object sender, RoutedEventArgs e) => CopyCity(c => c.ConsoleName);
 
     void CopyGoto_Click(object sender, RoutedEventArgs e) => CopyCity(c => c.GotoCommand);
 

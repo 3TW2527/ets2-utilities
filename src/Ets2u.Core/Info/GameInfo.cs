@@ -36,7 +36,16 @@ public sealed record CurrencyInfo(string Code, decimal Ratio, string Prefix, str
 /// </summary>
 public sealed record CityInfo(string Token, string Name, string LocalName, string CountryToken, string Country, string Source)
 {
-    public string GotoCommand => "goto " + LocalName;
+    /// <summary>
+    /// The name to type in the console: the game's own when it's in Latin letters ("Köln"), else the English
+    /// one. The console can't take other scripts: a Cyrillic or Greek name pasted there turns into "?????".
+    /// </summary>
+    public string ConsoleName => IsLatin(LocalName) || Name.Length == 0 ? LocalName : Name;
+
+    public string GotoCommand => "goto " + ConsoleName;
+
+    /// <summary>Basic Latin, Latin-1 and Latin Extended-A/B: what the console's font and input take.</summary>
+    public static bool IsLatin(string text) => text.All(c => c <= 'ɏ');
 }
 
 /// <summary>

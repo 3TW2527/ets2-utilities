@@ -18,7 +18,8 @@ shows today's values and the level each XP gives, and previews the result.
 - Fuel price per country, in any currency the game's options offer (at the game's own exchange rates), read
   from `def.scs` and the installed map DLCs. Countries of DLCs this PC doesn't have are left out.
 - Every city of the installed game, with its name ready to copy for the console's `goto` (double-click or
-  Ctrl+C). After `goto` moves the camera, press Ctrl+F9 to bring the truck there.
+  Ctrl+C). Names in other scripts (Cyrillic, Greek) are copied in English, since the console can't type
+  them. After `goto` moves the camera, press Ctrl+F9 to bring the truck there.
 
 ## Backups
 
