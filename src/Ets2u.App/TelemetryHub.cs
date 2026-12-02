@@ -32,6 +32,8 @@ public sealed class TelemetryHub : IDisposable
     readonly DrivingEventDetector _detector = new();
     readonly List<DrivingEvent> _events = new();
     readonly DriveStatus _status = new();
+    readonly OpenmaticsPanel _openmatics = new();
+    OpenmaticsLights? _openmaticsLights;
 
     /// <summary>The trip being captured for the Trip summary page (started and stopped by a button).</summary>
     public TripRecorder Trip { get; } = new();
@@ -119,6 +121,12 @@ public sealed class TelemetryHub : IDisposable
         get { lock (_lock) return _recent; }
     }
 
+    /// <summary>The Openmatics panel's lights, or null while it's off for this vehicle or the game isn't being driven.</summary>
+    public OpenmaticsLights? Openmatics
+    {
+        get { lock (_lock) return _openmaticsLights; }
+    }
+
     /// <summary>The light's points, thresholds and window, for the Driving view.</summary>
     public LightReading Light
     {
@@ -201,6 +209,12 @@ public sealed class TelemetryHub : IDisposable
         {
             _detector.Reset(now);
         }
+        OpenmaticsLights? panel = null;
+        var om = _settings.Openmatics;
+        if (frame is { } p && (coach ? om.Coaches : om.Trucks))
+            panel = _openmatics.Update(om, now, p.SpeedMs, p.SpeedLimitMs, p.EngineRpm, p.Throttle, p.Brake, p.EngineOn != 0);
+        else
+            _openmatics.Reset();
         var scale = (frame ?? raw)?.Scale ?? 1;
         // The light's score counts what the alerts show, and only while they're on for this vehicle.
         _status.WindowMinutes = Math.Clamp(_settings.TrafficLightGameMinutes, 5, 240);
@@ -215,7 +229,9 @@ public sealed class TelemetryHub : IDisposable
         }
         if (recordJobs) SaveJob(now, force: false);
         StepView(now, frame?.SpeedMs, coach, news, scale);
-        _events.RemoveAll(e => e.Ended is { } end && now - end > Linger);
+        // Kept as long as the cards or the traffic light still show them.
+        var keep = TimeSpan.FromSeconds(Math.Max(Linger.TotalSeconds, _settings.TrafficLightHoldSeconds));
+        _events.RemoveAll(e => e.Ended is { } end && now - end > keep);
         var cards = _events.Count == 0
             ? []
             : _events.Select(e => new AlertCard(e.Kind, e.Started, e.Level, e.Title, e.Detail, e.Ended)).ToList();
@@ -225,6 +241,7 @@ public sealed class TelemetryHub : IDisposable
             _frame = frame;
             _coach = coach;
             _alerts = cards;
+            _openmaticsLights = panel;
             _recent = _status.Level;
             _light = new LightReading(_status.Points, _status.YellowFrom, _status.RedFrom, _status.WindowMinutes, _status.Level);
             _gameMinute = (frame ?? raw)?.GameMinute;

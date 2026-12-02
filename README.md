@@ -16,12 +16,14 @@ page it showed last.
 | **Mods** · Bigger earnings | Bigger truck job pay and XP (x1 to x50) | Generated mod `ets2u_economy_<tag>.scs` |
 | **Mods** · Coach passengers | How much g-force passengers take (a normal and a harsh limit for each of cornering, bumps, and accelerating and braking, and the job-failure limit, with presets); choose what lowers satisfaction; board at 100% | Generated mod `ets2u_coach_<tag>.scs` |
 | **Mods** · HUD | Route advisor map position (trucks and coaches) | Generated mod `ets2u_ui_<tag>.scs` ("ETS2 Utilities: HUD") |
+| **Mods** · Speed limiter | The speed the game's speed limiter holds, for trucks and coaches separately: common limits in km/h (80 to 130) and mph (50 to 75), or your own number in either | Generated mod `ets2u_limiter_<tag>.scs` |
 | **Mods** · Destination display | Your own text or pictures on the coaches' destination displays: the game's own (a static display, and during trips the game's text or yours with a route number) and LED signs in real sign sizes (128 × 32, 144 × 19, 160 × 24) as coach upgrades, drawn live through the plugin: the destination, your text, two rows with the next stop, override pictures, a local API | Generated folder mod `ets2u_busdisplay_<tag>` (+ telemetry plugin for the LED signs) |
 | **Mods** · Livery pack | Packs many livery mods (local files or folders, and Steam Workshop items, added by link without subscribing) into one optional mod; rebuilt on start when a source mod changes | Generated mod `ets2u_liveries_<tag>.scs` |
 | **Mods** · Make optional | An optional copy of any mod that isn't optional for Convoy (e.g. an engine or tire mod from the Workshop): its files as they are, with `mp_mod_optional: true` added to the manifest; rebuilt on start when the original changes | Copy `ets2u_opt_<id>_<tag>.scs` |
 | **With the plugin** · Driving view | A page to leave open on another screen while you drive, in big figures: the traffic light and its points, speed and limit, the job (route, stop n of m, and its schedule on the game's clock: start, next stop and when it's due there, end, and the ETA when the next stop is the last one), a table of the job's or trip's events (a column per kind, a row each for yellow and red), and a table of its safety score, driving time, distance, top speed and latest event; **F5** clears the view's counts and the traffic light without touching the job's own summary; it scales with the window | Telemetry plugin |
 | **With the plugin** · Speed overlay | Speed in km/h and mph together | Telemetry plugin `ets2u_telemetry.dll` + on-screen overlay |
-| **With the plugin** · Driving alerts | GreenRoad-style alerts: yellow or red cards for harsh acceleration, braking and cornering, red for speeding (limit + 10% + 2 km/h); separate switches and thresholds for coaches and trucks; defaults 0.35 / 0.7 g (yellow / red) for coaches and 0.4 / 0.8 g for trucks, in every direction; each vehicle can instead use the coach mod's g-force limits (yellow = normal, red = harsh) or its own numbers, and the defaults or coach mod can be relaxed 10% or 20%, separately for coaches and trucks; a floating live g-force meter shows now and peak in each direction; shown as the cards, a traffic light (green, yellow and red lamps in a row, green on the left, flashing on an event and steady for the events of the last 60 in-game minutes of driving, or 30 or 120, at a Realistic, Normal or Relaxed strictness), both or neither | Telemetry plugin + on-screen overlay |
+| **With the plugin** · Driving alerts | GreenRoad-style alerts: yellow or red cards for harsh acceleration, braking and cornering, red for speeding (limit + 10% + 2 km/h); separate switches and thresholds for coaches and trucks; defaults 0.35 / 0.7 g (yellow / red) for coaches and 0.4 / 0.8 g for trucks, in every direction; each vehicle can instead use the coach mod's g-force limits (yellow = normal, red = harsh) or its own numbers, and the defaults or coach mod can be relaxed 10% or 20%, separately for coaches and trucks; a floating live g-force meter shows now and peak in each direction; shown as the cards, a traffic light (green, yellow and red lamps in a row, green on the left, flashing on an event (or lit steady, or not shown; flash speed and how long after the event are yours to set) and steady for the events of the last 60 in-game minutes of driving, or 30 or 120, at a Realistic, Normal or Relaxed strictness), both or neither | Telemetry plugin + on-screen overlay |
+| **With the plugin** · Driver panel | The Openmatics panel from the OMSI Volvo/Wright buses: four icons that light red for high revs, speeding, idling too long and hard braking, with a beep; the original's rules (2000 rpm with 80% throttle, 71 km/h, 10 minutes, 70% brake), each changeable, plus speeding from the road's limit and idling only while standing still; separate switches for coaches and trucks | Telemetry plugin (0.17.0 or later) + on-screen overlay |
 | **With the plugin** · Trip summary | GreenRoad-style trip summary: press Start capturing and Stop capturing in the app; every harsh acceleration, braking, cornering and speeding event (speeding only while its alerts are on) is listed with its time on the game's clock and the real one, a yellow or red icon and how it happened (e.g. "Braking to a stop", "Accelerating while exiting a turn"), with details on click, sorted by time, type, level or duration, and each can be removed; driving time in game time (with the real one beside it) and distance in game terms, top speed, counts per category and a safety score (events per 10 hours of game time, red counting double, a trip under an hour counting as an hour; green under 20, yellow under 40); copy as text; also a summary of every coach job and every truck job, kept automatically from when you take the job to when it's delivered or cancelled, whether the alerts are on or off (last 200 of each, in separate logs) | Telemetry plugin, uses the Driving alerts thresholds |
 | **Tools** · Money & XP | Set or add money, truck XP and coach XP | Edits the save in place: binary (the game's default) or text |
 | **Tools** · Game information | Fuel price per country, in any currency the game's options offer (at the game's own rates), and every city of the installed game with its name ready to copy for the console's `goto` | Read from `def.scs` (currencies from `def/economy_data.sii`), the installed `dlc_*.scs` and `locale.scs` |
@@ -132,8 +134,11 @@ The Driving alerts page can show the alerts as cards, as a traffic light, as bot
 is three lamps in a row, green on the left, and shows two things:
 
 - **An event**: when harsh acceleration, braking, cornering or speeding reaches yellow or red, the light
-  switches to that lamp and flashes it (a quarter of a second on, a quarter off) while the event lasts and
-  for the same 4 seconds after it as a card. With several at once, the worst one flashes.
+  switches to that lamp and flashes it while the event lasts and for 4 seconds after it, as long as a card
+  stays. With several at once, the worst one flashes. All of that can be changed: the lamp can flash or
+  light up steady, or events can be left off the light altogether (it then shows only the recent driving);
+  the flash can be slow, normal or fast (once, twice or four times a second); and the light can keep
+  showing the event for 0, 2, 4, 8, 15 or 30 seconds after it ends.
 - **Between events**: one lamp stays lit, steady, for how the recent driving has gone. It counts the
   points of the events in the last 60 in-game minutes of driving (30 or 120 can be picked instead): a
   yellow event is 1 point, a red one 2. It rolls on as you drive, so each event drops out once you've
@@ -158,6 +163,41 @@ its length too ("1 min 16 s in game · 4.0 s real"). Events saved before 0.12.5 
 
 It's click-through, hidden while the game is paused and in a vehicle whose alerts are off. Pick its corner,
 size, window and strictness on the same page.
+
+## Speed limiter
+
+The game's speed limiter (its "Speed limiter" switch in the gameplay options) holds trucks at 90 km/h and
+coaches at 100. Trucks get theirs from the game itself: `def/game_data.sii` has no `truck_speed_limit`,
+and adding one changes it for every truck, which is how the Workshop's "120 km/h" mods work. Coaches set
+theirs in each coach interior (`speed_limiter_value: 100`); `game_data` also takes a `bus_speed_limit`. The
+mod writes the game's own `game_data.sii` with the limits added (and, for coaches, the 5 coach interiors
+with theirs changed), built from the installed game so nothing else in the file changes. It's one small
+mod: disable it in Mod Manager and every limit is the game's again.
+
+- Pick a common limit (80, 90, 100, 105, 110, 120 or 130 km/h; 50, 56, 60, 62, 65, 70 or 75 mph) or type
+  your own in either unit. mph is turned into km/h for the game: 56 mph is 90.1 km/h.
+- The limiter only holds you back with the game's switch on. World of Trucks jobs stay at 90 km/h.
+- Other mods that replace `game_data.sii` (such as other speed limit mods) clash with it: only one wins.
+
+## Driver panel
+
+The OMSI Volvo/Wright buses have an Openmatics unit on the dash: four icons that light red while the
+driver does something the fleet doesn't like, and a beep. The Driver panel page puts the same panel on
+screen, with the same rules to start with (from the bus's `openmatics.osc`):
+
+| Icon | Comes on | Goes off |
+|---|---|---|
+| Engine: high revs | above 2000 rpm with the throttle past 80% | below 1700 rpm |
+| Speedometer: speeding | above 71 km/h | at 71 km/h or less |
+| Exhaust: idling | after 10 minutes off the throttle with the engine running | as soon as the throttle moves |
+| Brake: hard braking | brake past 70% above 10 km/h | brake under 30% |
+
+Every number can be changed. Two options go beyond the original: speeding can follow the road's limit
+(over it by 10% + 2 km/h, as the Speeding alert counts it), and idling can count only while standing still
+(the original also counts coasting off the throttle). The throttle is the one the truck gets, so cruise
+control counts as throttle. The beep sounds once when a light comes on, every second while one is lit (as
+the original), or never. The panel reads the engine and the pedals, which the plugin sends from 0.17.0
+(plugin layout v10): reinstall the plugin after updating. It counts nothing in trips or job summaries.
 
 ## The game's g-force meter
 

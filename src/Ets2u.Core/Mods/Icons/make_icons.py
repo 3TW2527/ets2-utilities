@@ -112,6 +112,24 @@ def liveries(d, a):
     d.ellipse(p((55, 113), (65, 123)), fill=TEXT)
 
 
+def limiter(d, a):
+    # Speedometer dial with the needle held at a capped mark.
+    cx, cy, r = 60, 92, 44
+    d.pieslice(p((cx - r, cy - r), (cx + r, cy + r)), 180, 360, fill=(60, 64, 76))
+    d.pieslice(p((cx - r + 7, cy - r + 7), (cx + r - 7, cy + r - 7)), 180, 360, fill=(24, 27, 35))
+    for i in range(9):
+        ang = math.radians(180 + i * 22.5)
+        x1, y1 = cx + (r - 9) * math.cos(ang), cy + (r - 9) * math.sin(ang)
+        x2, y2 = cx + (r - 2) * math.cos(ang), cy + (r - 2) * math.sin(ang)
+        d.line(p((x1, y1), (x2, y2)), fill=TEXT if i < 6 else a, width=2 * S)
+    cap = math.radians(180 + 6 * 22.5)  # the limit mark
+    d.line(p((cx + (r - 14) * math.cos(cap), cy + (r - 14) * math.sin(cap)),
+             (cx + (r + 4) * math.cos(cap), cy + (r + 4) * math.sin(cap))), fill=a, width=5 * S)
+    d.line(p((cx, cy), (cx + (r - 12) * math.cos(cap), cy + (r - 12) * math.sin(cap))), fill=a, width=4 * S)
+    d.ellipse(p((cx - 6, cy - 6), (cx + 6, cy + 6)), fill=TEXT)
+    d.rectangle(p((cx - r, cy + 2), (cx + r, cy + 26)), fill=(20, 22, 28))
+
+
 MODS = {
     "ets2u_nodamage": ("No damage", (76, 175, 120), no_damage),
     "ets2u_economy": ("Bigger\nearnings", (236, 178, 46), earnings),
@@ -119,6 +137,7 @@ MODS = {
     "ets2u_ui": ("Route advisor\nposition", (214, 98, 74), route),
     "ets2u_busdisplay": ("Destination\ndisplay", (250, 176, 3), bus_display),
     "ets2u_liveries": ("Livery\npack", (200, 90, 200), liveries),
+    "ets2u_limiter": ("Speed\nlimiter", (230, 70, 70), limiter),
 }
 
 for name, (title, accent, art) in MODS.items():

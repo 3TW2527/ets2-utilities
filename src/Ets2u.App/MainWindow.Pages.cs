@@ -55,11 +55,13 @@ public partial class MainWindow
             [EarningsTab] = (s.IncomeMultiplier != 1 || s.XpMultiplier != 1, false),
             [CoachTab] = (s.CoachLimits is not null || s.CoachIgnored != default || s.CoachFullSatisfaction, false),
             [HudTab] = (s.MapPositionEnabled, false),
+            [LimiterTab] = (s.SpeedLimiter.Wanted, false),
             [BusDisplayTab] = (BusDisplay.Wanted(s.BusDisplay), false),
             [LiveryTab] = (s.LiveryPack.Enabled, false),
             [OptionalTab] = (s.OptionalMods.Mods.Any(m => m.Source.Included), false),
             [OverlayTab] = (s.SpeedOverlay, true),
             [AlertsTab] = (s.CoachAlerts || s.TruckAlerts, true),
+            [OpenmaticsTab] = (s.Openmatics.Wanted, true),
             [TripTab] = (s.RecordJobs, true),
         };
         foreach (var tab in Nav.Items.OfType<TabItem>().Where(t => t.Tag as string != "group"))
@@ -129,10 +131,11 @@ public partial class MainWindow
             ModRowFor(Earnings.Mod, "Bigger earnings", EarningsTab),
             ModRowFor(CoachComfort.Mod, "Coach passengers", CoachTab),
             ModRowFor(HudMod.Mod, "HUD", HudTab),
+            ModRowFor(SpeedLimiter.Mod, "Speed limiter", LimiterTab),
             ModRowFor(BusDisplay.Mod, "Destination display", BusDisplayTab),
             LiveryPackRow(),
             .. OptionalRows(),
-            new("Telemetry plugin", "Plugin", PluginInstaller.FileName, DescribePlugin() + " Used by: speed overlay, driving alerts, traffic light, trip and coach job summaries.", OverlayTab),
+            new("Telemetry plugin", "Plugin", PluginInstaller.FileName, DescribePlugin() + " Used by: speed overlay, driving alerts, traffic light, driver panel, trip and coach job summaries.", OverlayTab),
         ];
         ModsGrid.ItemsSource = rows;
         RefreshNav();

@@ -281,8 +281,9 @@ public class JobTrackerTests
 
     [Fact]
     public void TheFrameMatchesThePluginsLayout() =>
-        // 12 four-byte fields, truck_id[64], job_seq, job_kind, job_info[8192], gameplay_count, gameplay[4][2048], local_scale, game_time, time_offset, nav_distance_m, nav_time_s
-        Assert.Equal(48 + 64 + 8 + 8192 + 4 + 8192 + 4 + 4 + 4 + 4 + 4, Marshal.SizeOf<TelemetryFrame>());
+        // 12 four-byte fields, truck_id[64], job_seq, job_kind, job_info[8192], gameplay_count, gameplay[4][2048], local_scale, game_time, time_offset, nav_distance_m, nav_time_s,
+        // engine_rpm, throttle, brake, engine_on
+        Assert.Equal(48 + 64 + 8 + 8192 + 4 + 8192 + 4 + 4 + 4 + 4 + 4 + 16, Marshal.SizeOf<TelemetryFrame>());
 }
 
 public class GMeterTests

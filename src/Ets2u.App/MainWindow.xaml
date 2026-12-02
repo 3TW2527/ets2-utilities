@@ -393,6 +393,53 @@
                 </ScrollViewer>
             </TabItem>
 
+            <TabItem x:Name="LimiterTab" Header="Speed limiter">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Style="{StaticResource Page}">
+                        <local:PageHeader Title="Speed limiter" Subtitle="The speed the game's speed limiter holds, for trucks and for coaches." Needs="Mod"
+                                          Info="Mod: ets2u_limiter. Trucks: the game holds every truck at 90 km/h; the mod adds truck_speed_limit to def/game_data.sii, which changes it for every truck (the same way the Workshop's 120 km/h mods work). Coaches: each coach interior holds 100 km/h; the mod changes those 5 interiors and adds bus_speed_limit to game_data. It's one small mod: disable it in Mod Manager and every limit is the game's own again."/>
+                        <TextBlock Style="{StaticResource Must}" Text="Switch on the speed limiter in the game's gameplay options, or nothing holds you back. World of Trucks jobs stay at 90 km/h whatever you pick."/>
+
+                        <local:Heading Text="Limits"
+                                       Info="Pick a common limit, or type your own in km/h or mph. mph limits are turned into km/h for the game (56 mph is 90.1 km/h). An unticked vehicle keeps the game's own limit: 90 km/h for trucks, 100 km/h for coaches."/>
+                        <Grid Margin="0,4,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="120"/>
+                                <ColumnDefinition Width="170"/>
+                                <ColumnDefinition Width="80"/>
+                                <ColumnDefinition Width="80"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition/>
+                                <RowDefinition/>
+                                <RowDefinition/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Grid.Column="1" Text="Common limits" Foreground="#5A5A5A"/>
+                            <TextBlock Grid.Column="2" Grid.ColumnSpan="2" Text="Speed" Foreground="#5A5A5A"/>
+                            <CheckBox x:Name="LimiterTruckBox" Grid.Row="1" Content="Trucks" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="LimiterTruckPreset" Grid.Row="1" Grid.Column="1" Margin="0,3,8,3" SelectionChanged="LimiterPreset_Changed"/>
+                            <TextBox x:Name="LimiterTruckValue" Grid.Row="1" Grid.Column="2" Margin="0,3,8,3" TextChanged="LimiterValue_Changed"/>
+                            <ComboBox x:Name="LimiterTruckUnit" Grid.Row="1" Grid.Column="3" Margin="0,3,8,3" SelectionChanged="LimiterValue_Changed"/>
+                            <TextBlock x:Name="LimiterTruckKmh" Grid.Row="1" Grid.Column="4" Style="{StaticResource Note}" VerticalAlignment="Center"/>
+                            <CheckBox x:Name="LimiterCoachBox" Grid.Row="2" Content="Coaches" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="LimiterCoachPreset" Grid.Row="2" Grid.Column="1" Margin="0,3,8,3" SelectionChanged="LimiterPreset_Changed"/>
+                            <TextBox x:Name="LimiterCoachValue" Grid.Row="2" Grid.Column="2" Margin="0,3,8,3" TextChanged="LimiterValue_Changed"/>
+                            <ComboBox x:Name="LimiterCoachUnit" Grid.Row="2" Grid.Column="3" Margin="0,3,8,3" SelectionChanged="LimiterValue_Changed"/>
+                            <TextBlock x:Name="LimiterCoachKmh" Grid.Row="2" Grid.Column="4" Style="{StaticResource Note}" VerticalAlignment="Center"/>
+                        </Grid>
+                        <TextBlock Style="{StaticResource Must}" Text="Turn off other speed limit mods (they replace the same game_data.sii file, so only one can win)."/>
+
+                        <Border Style="{StaticResource ApplyBar}">
+                            <StackPanel>
+                                <Button Content="Apply" Click="ApplyLimiter_Click" HorizontalAlignment="Left"/>
+                                <TextBlock x:Name="LimiterStatus" Style="{StaticResource Status}" Margin="0,6,0,0"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
             <TabItem x:Name="BusDisplayTab" Header="Destination display">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Style="{StaticResource Page}">
@@ -1208,6 +1255,21 @@
                             <ComboBox x:Name="TrafficLightStrictnessBox" Width="300"/>
                             <local:InfoTip Text="A yellow event counts 1 point, a red one 2. The light stays yellow or red once the remembered events reach these points, whatever the number of minutes above: Realistic yellow from 2 and red from 4 (GreenRoad over an hour), Normal 4 and 8, Relaxed 8 and 16."/>
                         </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="40,6,0,0">
+                            <TextBlock Text="An event" VerticalAlignment="Center" Width="130"/>
+                            <ComboBox x:Name="TrafficLightEventsBox" Width="220"/>
+                            <local:InfoTip Text="Flashes: the event's lamp (yellow or red) blinks. Lights up: it's lit steady instead. Doesn't show: the light only ever shows the recent driving, and an event shows there once it's counted."/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="40,6,0,0">
+                            <TextBlock Text="Flash speed" VerticalAlignment="Center" Width="130"/>
+                            <ComboBox x:Name="TrafficLightFlashBox" Width="220"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="40,6,0,0">
+                            <TextBlock Text="After the event, for" VerticalAlignment="Center" Width="130"/>
+                            <ComboBox x:Name="TrafficLightHoldBox" Width="60"/>
+                            <TextBlock Text="seconds" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                            <local:InfoTip Text="The light shows an event while it's going on and for this long after it ends; 4 seconds is as long as its card stays. 0: only while it's going on."/>
+                        </StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                             <CheckBox x:Name="GMeterBox" Click="GMeter_Click" Content="Show the live g-force meter"/>
                             <local:InfoTip Text="A small floating window with now and peak in each direction, coloured by these thresholds: the same reading the alerts use. Drag it where you like; it never takes the game's focus. Works whether the alerts are on or off. Up-and-down g isn't shown: the plugin doesn't send it, and no alert uses it."/>
@@ -1282,6 +1344,107 @@
                                     <Button Content="Default thresholds" Click="DefaultThresholds_Click"/>
                                 </StackPanel>
                                 <TextBlock x:Name="AlertsStatus" Style="{StaticResource Status}" Margin="0,6,0,0"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem x:Name="OpenmaticsTab" Header="Driver panel">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Style="{StaticResource Page}">
+                        <local:PageHeader Title="Driver panel" Subtitle="The Openmatics panel from the OMSI Volvo/Wright buses: four lights for high revs, speeding, idling and hard braking."
+                                          Needs="Plugin|App open while driving|Borderless or windowed game"
+                                          Info="A small black panel whose icons light red: high revs (with a heavy foot), speeding, the engine idling too long, and hard braking. Unlike the driving alerts it reads the engine and the pedals, not g-forces, so it counts nothing in trips or job summaries. The rules start as the OMSI script has them; each can be changed below. It needs the plugin from 0.17.0 or later (it sends the engine's revs and the pedals)."/>
+                        <TextBlock x:Name="OpenmaticsPluginStatus" Style="{StaticResource Status}"/>
+
+                        <local:Heading Text="Show it"/>
+                        <StackPanel Orientation="Horizontal">
+                            <CheckBox x:Name="OpenmaticsCoachBox" Content="In coaches" Margin="0,0,24,0"/>
+                            <CheckBox x:Name="OpenmaticsTruckBox" Content="In trucks"/>
+                        </StackPanel>
+                        <Grid Margin="0,6,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="130"/>
+                                <ColumnDefinition Width="220"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition/>
+                                <RowDefinition/>
+                                <RowDefinition/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="Where" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="OpenmaticsCornerBox" Grid.Column="1" Margin="0,3"/>
+                            <TextBlock Grid.Row="1" Text="Size" VerticalAlignment="Center"/>
+                            <Slider x:Name="OpenmaticsScaleSlider" Grid.Row="1" Grid.Column="1" Minimum="0.6" Maximum="3" Margin="0,4"
+                                    TickFrequency="0.1" IsSnapToTickEnabled="True"/>
+                            <TextBlock Grid.Row="1" Grid.Column="2" Margin="8,0,0,0" VerticalAlignment="Center"
+                                       Text="{Binding Value, ElementName=OpenmaticsScaleSlider, StringFormat=x{0:0.0}}"/>
+                            <TextBlock Grid.Row="2" Text="Beep" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="OpenmaticsBeepBox" Grid.Row="2" Grid.Column="1" Margin="0,3"/>
+                        </Grid>
+
+                        <local:Heading Text="When each light comes on"
+                                       Info="The numbers start as the OMSI script has them. Revs and braking come on past one point and go off below a lower one, so they don't flicker. Idling counts real minutes with the engine on and the throttle (or cruise control) off, and starts again as soon as the throttle moves."/>
+                        <Grid Margin="0,4,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="110"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition/>
+                                <RowDefinition/>
+                                <RowDefinition/>
+                                <RowDefinition/>
+                                <RowDefinition/>
+                                <RowDefinition/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="High revs" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="0,3">
+                                <TextBlock Text="Above" VerticalAlignment="Center"/>
+                                <TextBox x:Name="OmRevsBox" Width="60" Margin="6,0"/>
+                                <TextBlock Text="rpm with the throttle past" VerticalAlignment="Center"/>
+                                <TextBox x:Name="OmRevsThrottleBox" Width="45" Margin="6,0"/>
+                                <TextBlock Text="%; off below" VerticalAlignment="Center"/>
+                                <TextBox x:Name="OmRevsOffBox" Width="60" Margin="6,0"/>
+                                <TextBlock Text="rpm" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <TextBlock Grid.Row="1" Text="Speeding" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                            <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0,3">
+                                <TextBlock Text="Above" VerticalAlignment="Center"/>
+                                <TextBox x:Name="OmSpeedBox" Width="60" Margin="6,0"/>
+                                <TextBlock Text="km/h" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <CheckBox x:Name="OmSpeedRoadBox" Grid.Row="2" Grid.Column="1" Margin="0,2,0,4"
+                                      Content="Use the road's limit instead (over it by 10% + 2 km/h, as the Speeding alert counts it)"/>
+                            <TextBlock Grid.Row="3" Text="Idling" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                            <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Margin="0,3">
+                                <TextBlock Text="After" VerticalAlignment="Center"/>
+                                <TextBox x:Name="OmIdleBox" Width="45" Margin="6,0"/>
+                                <TextBlock Text="minutes off the throttle with the engine running" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <CheckBox x:Name="OmIdleStoppedBox" Grid.Row="4" Grid.Column="1" Margin="0,2,0,4"
+                                      Content="Only while standing still (the original also counts coasting)"/>
+                            <TextBlock Grid.Row="5" Text="Hard braking" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                            <StackPanel Grid.Row="5" Grid.Column="1" Orientation="Horizontal" Margin="0,3">
+                                <TextBlock Text="Brake past" VerticalAlignment="Center"/>
+                                <TextBox x:Name="OmBrakeBox" Width="45" Margin="6,0"/>
+                                <TextBlock Text="% above" VerticalAlignment="Center"/>
+                                <TextBox x:Name="OmBrakeSpeedBox" Width="45" Margin="6,0"/>
+                                <TextBlock Text="km/h; off below" VerticalAlignment="Center"/>
+                                <TextBox x:Name="OmBrakeOffBox" Width="45" Margin="6,0"/>
+                                <TextBlock Text="%" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Grid>
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <Button Content="The original's rules" Click="OpenmaticsDefaults_Click"/>
+                        </StackPanel>
+
+                        <Border Style="{StaticResource ApplyBar}">
+                            <StackPanel>
+                                <Button Content="Apply" Click="ApplyOpenmatics_Click" HorizontalAlignment="Left"/>
+                                <TextBlock x:Name="OpenmaticsStatus" Style="{StaticResource Status}" Margin="0,6,0,0"/>
                             </StackPanel>
                         </Border>
                     </StackPanel>

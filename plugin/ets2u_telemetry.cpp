@@ -52,7 +52,7 @@
 struct Ets2uTelemetry
 {
     uint32_t magic;           // 'E2UT'
-    uint32_t version;         // layout version, 9
+    uint32_t version;         // layout version, 10
     uint32_t sequence;        // bumped every frame the game simulates
     uint32_t paused;          // 1 while the game is paused or in menus
     float speed_ms;           // truck.speed, m/s (negative when reversing)
@@ -74,12 +74,16 @@ struct Ets2uTelemetry
     int32_t time_offset;      // multiplayer.time.offset: a Convoy server's clock minus game_time, in minutes; 0 outside Convoy
     float nav_distance_m;     // truck.navigation.distance: what the route advisor has left to its destination, m; 0 = no route
     float nav_time_s;         // truck.navigation.time: the route advisor's ETA there, in seconds; 0 = no route
+    float engine_rpm;         // truck.engine.rpm
+    float throttle;           // truck.effective.throttle, 0..1 (the pedal, or cruise control)
+    float brake;              // truck.effective.brake, 0..1
+    uint32_t engine_on;       // truck.engine.enabled: 1 while the engine runs
 };
 #pragma pack(pop)
 
 static const wchar_t *const kMapName = L"Local\\Ets2uTelemetry";
 static const uint32_t kMagic = 0x54553245; // "E2UT" little-endian
-static const uint32_t kVersion = 9;
+static const uint32_t kVersion = 10;
 static const float kGravity = 9.80665f;
 static const float kAccelSmoothing = 0.3f; // seconds
 
@@ -153,6 +157,11 @@ static SCSAPI_VOID store_float(const scs_string_t, const scs_u32_t, const scs_va
 static SCSAPI_VOID store_u32(const scs_string_t, const scs_u32_t, const scs_value_t *const value, const scs_context_t context)
 {
     *static_cast<uint32_t *>(context) = value ? value->value_u32.value : 0u;
+}
+
+static SCSAPI_VOID store_bool(const scs_string_t, const scs_u32_t, const scs_value_t *const value, const scs_context_t context)
+{
+    *static_cast<uint32_t *>(context) = value && value->value_bool.value ? 1u : 0u;
 }
 
 static SCSAPI_VOID store_s32(const scs_string_t, const scs_u32_t, const scs_value_t *const value, const scs_context_t context)
@@ -361,6 +370,15 @@ SCSAPI_RESULT scs_telemetry_init(const scs_u32_t version, const scs_telemetry_in
                             SCS_TELEMETRY_CHANNEL_FLAG_no_value, store_float, &g_shared->nav_distance_m);
     p->register_for_channel(SCS_TELEMETRY_TRUCK_CHANNEL_navigation_time, SCS_U32_NIL, SCS_VALUE_TYPE_float,
                             SCS_TELEMETRY_CHANNEL_FLAG_no_value, store_float, &g_shared->nav_time_s);
+    // The engine and pedals: the app's Openmatics panel (high revs, idling, hard braking).
+    p->register_for_channel(SCS_TELEMETRY_TRUCK_CHANNEL_engine_rpm, SCS_U32_NIL, SCS_VALUE_TYPE_float,
+                            SCS_TELEMETRY_CHANNEL_FLAG_no_value, store_float, &g_shared->engine_rpm);
+    p->register_for_channel(SCS_TELEMETRY_TRUCK_CHANNEL_effective_throttle, SCS_U32_NIL, SCS_VALUE_TYPE_float,
+                            SCS_TELEMETRY_CHANNEL_FLAG_no_value, store_float, &g_shared->throttle);
+    p->register_for_channel(SCS_TELEMETRY_TRUCK_CHANNEL_effective_brake, SCS_U32_NIL, SCS_VALUE_TYPE_float,
+                            SCS_TELEMETRY_CHANNEL_FLAG_no_value, store_float, &g_shared->brake);
+    p->register_for_channel(SCS_TELEMETRY_TRUCK_CHANNEL_engine_enabled, SCS_U32_NIL, SCS_VALUE_TYPE_bool,
+                            SCS_TELEMETRY_CHANNEL_FLAG_no_value, store_bool, &g_shared->engine_on);
     p->register_for_channel(SCS_TELEMETRY_TRUCK_CHANNEL_local_linear_acceleration, SCS_U32_NIL, SCS_VALUE_TYPE_fvector,
                             SCS_TELEMETRY_CHANNEL_FLAG_no_value, store_fvector, &g_accel);
     p->register_for_channel(SCS_TELEMETRY_TRUCK_CHANNEL_local_linear_velocity, SCS_U32_NIL, SCS_VALUE_TYPE_fvector,

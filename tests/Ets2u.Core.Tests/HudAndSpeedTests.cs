@@ -106,6 +106,7 @@ public class SpeedTextTests
         Assert.Equal(16516, (int)System.Runtime.InteropServices.Marshal.OffsetOf<TelemetryFrame>(nameof(TelemetryFrame.TimeOffset)));
         Assert.Equal(16520, (int)System.Runtime.InteropServices.Marshal.OffsetOf<TelemetryFrame>(nameof(TelemetryFrame.NavDistanceM)));
         Assert.Equal(16524, (int)System.Runtime.InteropServices.Marshal.OffsetOf<TelemetryFrame>(nameof(TelemetryFrame.NavTimeS)));
-        Assert.Equal(16528, System.Runtime.InteropServices.Marshal.SizeOf<TelemetryFrame>());
+        Assert.Equal(16528, (int)System.Runtime.InteropServices.Marshal.OffsetOf<TelemetryFrame>(nameof(TelemetryFrame.EngineRpm)));
+        Assert.Equal(16544, System.Runtime.InteropServices.Marshal.SizeOf<TelemetryFrame>());
     }
 }

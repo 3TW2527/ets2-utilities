@@ -10,7 +10,7 @@ namespace Ets2u.Core.Telemetry;
 public struct TelemetryFrame
 {
     public const uint ExpectedMagic = 0x54553245; // "E2UT"
-    public const uint ExpectedVersion = 9;
+    public const uint ExpectedVersion = 10;
 
     public uint Magic;
     public uint Version;
@@ -53,6 +53,14 @@ public struct TelemetryFrame
     public float NavDistanceM;
     /// <summary>The route advisor's time to get there, in seconds (truck.navigation.time); 0 = no route.</summary>
     public float NavTimeS;
+    /// <summary>The engine's revs (truck.engine.rpm).</summary>
+    public float EngineRpm;
+    /// <summary>The throttle the truck gets, 0..1: the pedal, or cruise control (truck.effective.throttle).</summary>
+    public float Throttle;
+    /// <summary>The service brake, 0..1 (truck.effective.brake).</summary>
+    public float Brake;
+    /// <summary>1 while the engine runs (truck.engine.enabled).</summary>
+    public uint EngineOn;
 
     /// <summary>The time scale to use: 1 when the game didn't send one.</summary>
     public readonly double Scale => LocalScale > 0 && float.IsFinite(LocalScale) ? LocalScale : 1;

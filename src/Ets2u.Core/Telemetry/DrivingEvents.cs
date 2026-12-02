@@ -302,6 +302,9 @@ public sealed class DrivingEventDetector
     }
 }
 
+/// <summary>How the traffic light shows an event: its lamp flashing, lit steady, or not at all (the light keeps the recent driving).</summary>
+public enum LightEvents { Flash, Steady, Hide }
+
 /// <summary>What the traffic light shows: one lamp (null is green), flashing while it stands for an event.</summary>
 public readonly record struct LightState(AlertLevel? Level, bool Flashing);
 
@@ -312,8 +315,19 @@ public static class AlertLight
     /// An event on screen (going on, or in the seconds after it a card would stay) flashes its lamp, the
     /// worst one when there are several; otherwise the light shows the recent driving's band, steady.
     /// </summary>
-    public static LightState Show(IReadOnlyCollection<AlertLevel> alerts, AlertLevel? steady) =>
-        alerts.Count > 0 ? new(For(alerts), true) : new(steady, false);
+    public static LightState Show(IReadOnlyCollection<AlertLevel> alerts, AlertLevel? steady, LightEvents mode = LightEvents.Flash) =>
+        alerts.Count > 0 && mode != LightEvents.Hide ? new(For(alerts), mode == LightEvents.Flash) : new(steady, false);
+
+    /// <summary>
+    /// Whether an event still counts for the light: while it's going on, and for <paramref name="hold"/> after it ends.
+    /// </summary>
+    public static bool Showing(DateTime? ended, DateTime now, TimeSpan hold) => ended is not { } end || now - end <= hold;
+
+    /// <summary>A flash's half period in ms for each speed the page offers (slow, normal, fast).</summary>
+    public static readonly int[] FlashSpeeds = [500, 250, 125];
+
+    /// <summary>How long after an event the page lets the light keep showing it, in seconds.</summary>
+    public static readonly int[] HoldSeconds = [0, 2, 4, 8, 15, 30];
 
     /// <summary>The worst level among the alerts, or null (green) when there are none.</summary>
     public static AlertLevel? For(IEnumerable<AlertLevel> alerts)

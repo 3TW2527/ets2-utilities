@@ -86,6 +86,7 @@ public partial class MainWindow : Window
             _alerts?.Close();
             _light?.Close();
             _gMeter?.Close();
+            _openmatics?.Close();
             _hub?.Dispose();
             // Puts the game's display template back before the app goes.
             StopLive();
@@ -102,7 +103,9 @@ public partial class MainWindow : Window
         RefreshGameplay();
         RefreshProfiles();
         RefreshHud();
+        RefreshLimiter();
         RefreshDriving();
+        RefreshOpenmatics();
         RefreshTrip();
         RefreshBusDisplay();
         RefreshLiveries();
@@ -468,6 +471,18 @@ public partial class MainWindow : Window
     SpeedOverlay? _overlay;
 
     static readonly int[] LightMinutes = [30, 60, 120];
+    static readonly KeyValuePair<LightEvents, string>[] LightEventNames =
+    [
+        new(LightEvents.Flash, "Flashes its lamp"),
+        new(LightEvents.Steady, "Lights its lamp steady"),
+        new(LightEvents.Hide, "Doesn't show"),
+    ];
+    static readonly KeyValuePair<int, string>[] FlashSpeedNames =
+    [
+        new(AlertLight.FlashSpeeds[0], "Slow (once a second)"),
+        new(AlertLight.FlashSpeeds[1], "Normal (twice a second)"),
+        new(AlertLight.FlashSpeeds[2], "Fast (four times a second)"),
+    ];
     static readonly KeyValuePair<LightStrictness, string>[] StrictnessNames =
     [
         new(LightStrictness.Realistic, "Realistic: yellow from 2 points, red from 4"),
@@ -531,6 +546,8 @@ public partial class MainWindow : Window
             _light?.Close();
             _light = null;
         }
+
+        UpdateOpenmaticsOverlay();
 
         if (s.GForceMeter)
         {
@@ -638,6 +655,16 @@ public partial class MainWindow : Window
         TrafficLightStrictnessBox.DisplayMemberPath = "Value";
         TrafficLightStrictnessBox.SelectedValuePath = "Key";
         TrafficLightStrictnessBox.SelectedValue = s.TrafficLightStrictness;
+        TrafficLightEventsBox.ItemsSource = LightEventNames;
+        TrafficLightEventsBox.DisplayMemberPath = "Value";
+        TrafficLightEventsBox.SelectedValuePath = "Key";
+        TrafficLightEventsBox.SelectedValue = s.TrafficLightEvents;
+        TrafficLightFlashBox.ItemsSource = FlashSpeedNames;
+        TrafficLightFlashBox.DisplayMemberPath = "Value";
+        TrafficLightFlashBox.SelectedValuePath = "Key";
+        TrafficLightFlashBox.SelectedValue = AlertLight.FlashSpeeds.Contains(s.TrafficLightFlashMs) ? s.TrafficLightFlashMs : 250;
+        TrafficLightHoldBox.ItemsSource = AlertLight.HoldSeconds;
+        TrafficLightHoldBox.SelectedItem = AlertLight.HoldSeconds.Contains(s.TrafficLightHoldSeconds) ? s.TrafficLightHoldSeconds : 4;
         AlertsStatus.Text = DescribeAlerts(s);
     }
 
@@ -720,6 +747,9 @@ public partial class MainWindow : Window
         s.TrafficLightScale = Math.Round(TrafficLightScaleSlider.Value, 1);
         s.TrafficLightGameMinutes = TrafficLightMinutesBox.SelectedItem is int minutes ? minutes : 60;
         s.TrafficLightStrictness = TrafficLightStrictnessBox.SelectedValue is LightStrictness strictness ? strictness : LightStrictness.Normal;
+        s.TrafficLightEvents = TrafficLightEventsBox.SelectedValue is LightEvents events ? events : LightEvents.Flash;
+        s.TrafficLightFlashMs = TrafficLightFlashBox.SelectedValue is int flash ? flash : 250;
+        s.TrafficLightHoldSeconds = TrafficLightHoldBox.SelectedItem is int hold ? hold : 4;
         s.Save();
         UpdateOverlay();
         return DescribeAlerts(s);

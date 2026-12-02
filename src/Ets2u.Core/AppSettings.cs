@@ -25,6 +25,8 @@ public sealed class AppSettings
     public double XpMultiplier { get; set; } = 1;
     public bool MapPositionEnabled { get; set; }
     public MapSide MapSide { get; set; } = MapSide.Swap;
+    /// <summary>The speed the game's limiter holds in trucks and coaches.</summary>
+    public Features.SpeedLimiterSettings SpeedLimiter { get; set; } = new();
     public bool SpeedOverlay { get; set; }
     public OverlayCorner OverlayCorner { get; set; } = OverlayCorner.TopRight;
     public double OverlayScale { get; set; } = 1;
@@ -58,6 +60,15 @@ public sealed class AppSettings
     public int TrafficLightGameMinutes { get; set; } = 60;
     /// <summary>How many events the light takes to stay yellow or red, the same in every window.</summary>
     public Telemetry.LightStrictness TrafficLightStrictness { get; set; } = Telemetry.LightStrictness.Normal;
+    /// <summary>How the light shows an event: flashing, steady, or not at all.</summary>
+    public Telemetry.LightEvents TrafficLightEvents { get; set; } = Telemetry.LightEvents.Flash;
+    /// <summary>A flash's half period in ms: on this long, then off this long.</summary>
+    public int TrafficLightFlashMs { get; set; } = 250;
+    /// <summary>How long after an event ends the light keeps showing it (the cards always stay 4 s).</summary>
+    public int TrafficLightHoldSeconds { get; set; } = 4;
+
+    /// <summary>The Openmatics-style driver panel (four lights: high revs, speeding, idling, hard braking).</summary>
+    public Telemetry.OpenmaticsSettings Openmatics { get; set; } = new();
 
     /// <summary>Looks for a newer release on GitHub when the app starts.</summary>
     public bool CheckForUpdates { get; set; } = true;

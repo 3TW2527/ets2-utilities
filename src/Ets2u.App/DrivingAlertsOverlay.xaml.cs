@@ -56,7 +56,8 @@ public partial class DrivingAlertsOverlay : Window
     void Tick()
     {
         var now = DateTime.UtcNow;
-        var shown = _hub.Alerts.OrderBy(e => e.Started).TakeLast(4).ToList();
+        // The hub may keep events longer for the traffic light; a card goes after Linger.
+        var shown = _hub.Alerts.Where(e => AlertLight.Showing(e.Ended, now, TelemetryHub.Linger)).OrderBy(e => e.Started).TakeLast(4).ToList();
         var keys = shown.Select(e => (e.Kind, e.Started)).ToHashSet();
         foreach (var gone in _cards.Keys.Where(k => !keys.Contains(k)).ToList())
         {

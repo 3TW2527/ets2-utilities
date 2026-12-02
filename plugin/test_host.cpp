@@ -75,6 +75,15 @@ static void send_s32(const char *channel, int32_t v)
         if (strcmp(c.name, channel) == 0) c.cb(c.name, SCS_U32_NIL, &value, c.ctx);
 }
 
+static void send_bool(const char *channel, bool v)
+{
+    scs_value_t value{};
+    value.type = SCS_VALUE_TYPE_bool;
+    value.value_bool.value = v ? 1 : 0;
+    for (auto &c : g_channels)
+        if (strcmp(c.name, channel) == 0) c.cb(c.name, SCS_U32_NIL, &value, c.ctx);
+}
+
 static void send_u32(const char *channel, uint32_t v)
 {
     scs_value_t value{};
@@ -154,7 +163,7 @@ int main(int argc, char **argv)
     const float *f = reinterpret_cast<const float *>(raw);
     printf("magic=%08X version=%u sequence=%u paused=%u speed=%.2f limit=%.2f fwd=%.3fg right=%.3fg mouse=%u truck=%s\n",
            raw[0], raw[1], raw[2], raw[3], f[4], f[5], f[6], f[7], raw[8], reinterpret_cast<const char *>(raw + 12));
-    bool ok = device_ok && raw[0] == 0x54553245 && raw[1] == 9 && raw[2] == 3 && raw[3] == 0 && f[4] == 25.0f
+    bool ok = device_ok && raw[0] == 0x54553245 && raw[1] == 10 && raw[2] == 3 && raw[3] == 0 && f[4] == 25.0f
               && f[5] > 22.2f && f[5] < 22.3f
               // smoothed towards -0.4 g forward and 0.2 g right: two frames of at most 0.2 s each count: about three quarters of the way
               && f[6] < -0.27f && f[6] > -0.32f && f[7] > 0.135f && f[7] < 0.16f && raw[8] == 0
@@ -228,6 +237,18 @@ int main(int argc, char **argv)
     const int32_t *time_offset = reinterpret_cast<const int32_t *>(reinterpret_cast<const char *>(raw) + 16516);
     printf("time offset=%d\n", *time_offset);
     ok = ok && *time_offset == -95;
+
+    // The engine and pedals (the Openmatics panel): 2100 rpm, full throttle, a touch of brake, engine on.
+    send_float(SCS_TELEMETRY_TRUCK_CHANNEL_engine_rpm, 2100.0f);
+    send_float(SCS_TELEMETRY_TRUCK_CHANNEL_effective_throttle, 0.9f);
+    send_float(SCS_TELEMETRY_TRUCK_CHANNEL_effective_brake, 0.25f);
+    send_bool(SCS_TELEMETRY_TRUCK_CHANNEL_engine_enabled, true);
+    const char *base = reinterpret_cast<const char *>(raw);
+    const float rpm = *reinterpret_cast<const float *>(base + 16528), throttle = *reinterpret_cast<const float *>(base + 16532),
+                brake = *reinterpret_cast<const float *>(base + 16536);
+    const uint32_t engine_on = *reinterpret_cast<const uint32_t *>(base + 16540);
+    printf("engine: rpm=%.0f throttle=%.2f brake=%.2f on=%u\n", rpm, throttle, brake, engine_on);
+    ok = ok && rpm == 2100.0f && throttle == 0.9f && brake == 0.25f && engine_on == 1;
 
     // The job ends: an empty configuration.
     scs_named_value_t none[1] = {};

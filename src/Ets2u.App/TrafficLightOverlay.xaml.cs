@@ -20,8 +20,6 @@ public partial class TrafficLightOverlay : Window
     static readonly Brush GreenOff = Frozen(0x2E, 0xC4, 0x5B, 0x38), YellowOff = Frozen(0xF2, 0xB7, 0x05, 0x38), RedOff = Frozen(0xE0, 0x3A, 0x2F, 0x38);
 
     readonly TelemetryHub _hub;
-    /// <summary>A flashing lamp is on this long, then off this long.</summary>
-    static readonly TimeSpan FlashHalf = TimeSpan.FromMilliseconds(250);
 
     readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(50) };
     AppSettings _settings;
@@ -80,11 +78,14 @@ public partial class TrafficLightOverlay : Window
             _shown = null;
             return;
         }
-        var alerts = _hub.Alerts;
-        var light = AlertLight.Show(alerts.Select(a => a.Level).ToList(), _hub.Recent);
+        var now = DateTime.UtcNow;
+        var hold = TimeSpan.FromSeconds(Math.Clamp(_settings.TrafficLightHoldSeconds, 0, 60));
+        var alerts = _hub.Alerts.Where(a => AlertLight.Showing(a.Ended, now, hold)).ToList();
+        var light = AlertLight.Show(alerts.Select(a => a.Level).ToList(), _hub.Recent, _settings.TrafficLightEvents);
         // A flash starts lit, from the latest event, so each new one is seen at once.
+        var flashHalf = TimeSpan.FromMilliseconds(Math.Clamp(_settings.TrafficLightFlashMs, 60, 2000));
         var on = !light.Flashing ||
-                 (long)((DateTime.UtcNow - alerts.Max(a => a.Started)) / FlashHalf) % 2 == 0;
+                 (long)((now - alerts.Max(a => a.Started)) / flashHalf) % 2 == 0;
         if (_shown != (light.Level, on))
         {
             // Only on a change, so a steady light redraws nothing. Null is green.

@@ -7,7 +7,7 @@ namespace Ets2u.Core.Features;
 public static class GeneratedMods
 {
     /// <summary>Mods built from the game's own files and the user's settings (the livery pack is built from other mods).</summary>
-    public static IReadOnlyList<ModSpec> All => [NoDamage.Mod, Earnings.Mod, CoachComfort.Mod, HudMod.Mod, BusDisplay.Mod];
+    public static IReadOnlyList<ModSpec> All => [NoDamage.Mod, Earnings.Mod, CoachComfort.Mod, HudMod.Mod, SpeedLimiter.Mod, BusDisplay.Mod];
 
     /// <summary>
     /// Files in a folder mod that a new build (<paramref name="built"/>, from <see cref="Build"/>) no
@@ -52,6 +52,8 @@ public static class GeneratedMods
             mods[Name(CoachComfort.Mod)] = CoachComfort.BuildMod(game.Read(CoachComfort.GamePath), s.CoachIgnored, s.CoachFullSatisfaction, limits);
         if (s.MapPositionEnabled || exists(HudMod.Mod))
             mods[Name(HudMod.Mod)] = HudMod.BuildMod(game, s);
+        if (s.SpeedLimiter.Wanted || exists(SpeedLimiter.Mod))
+            mods[Name(SpeedLimiter.Mod)] = SpeedLimiter.BuildMod(game, s.SpeedLimiter);
         // The display template is in dlc_bus.scs, so this needs the coaches DLC.
         // A folder mod: one entry per file, "<folder>/<path in mod>".
         BusDisplay.Normalize(s.BusDisplay);
